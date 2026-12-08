@@ -12,6 +12,7 @@ spec:
   - public-account-writing-style
   - interview-writer
   - editorial-visual-storytelling
+  - editorial-screenshot-curation
   - build-visual-teaching
   - baoyu-article-illustrator
   - baoyu-comic
@@ -94,6 +95,9 @@ spec:
     - skill: humanizer-zh
       title: 中文文本自然润色
       note: 按用户原稿处理空话、重复和模板化表达，保留含义与作者声音。
+    - skill: editorial-screenshot-curation
+      title: 有效网页截图策划与门禁
+      note: 筛选带第三方非自绘视觉元素且符合文意的横屏实拍证据，拒纯字墙与泛首页。
     shared:
     - agent-reach
     - known-content-archive
@@ -147,6 +151,7 @@ spec:
       - baoyu-diagram
       - baoyu-infographic
       - x-post-card-studio
+      - editorial-screenshot-curation
       edges:
       - from: editorial-visual-storytelling
         to: baoyu-article-illustrator
@@ -166,6 +171,9 @@ spec:
       - from: editorial-visual-storytelling
         to: x-post-card-studio
         label: 按画面任务选择形式
+      - from: editorial-visual-storytelling
+        to: editorial-screenshot-curation
+        label: 网页实拍视觉证据与丰富度门禁
     - id: format-deliver
       title: 已有成稿的排版与交付
       description: 接受已确认的文章和图片；仅整理格式，不擅自改写正文。按需生成微信兼容 HTML，检查后在获得当次授权的范围内提交草稿。已有合格

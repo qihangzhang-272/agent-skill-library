@@ -33,7 +33,7 @@ interface AccessTokenResponse {
   errmsg?: string;
 }
 
-interface UploadResponse {
+export interface UploadResponse {
   media_id: string;
   url: string;
   errcode?: number;
@@ -46,7 +46,7 @@ interface PublishResponse {
   errmsg?: string;
 }
 
-interface ImageInfo {
+export interface ImageInfo {
   placeholder: string;
   localPath: string;
   originalPath: string;
@@ -60,7 +60,7 @@ interface MarkdownRenderResult {
   contentImages: ImageInfo[];
 }
 
-type ArticleType = "news" | "newspic";
+export type ArticleType = "news" | "newspic";
 
 interface ArticleOptions {
   title: string;
@@ -79,6 +79,7 @@ const TOKEN_URL = "https://api.weixin.qq.com/cgi-bin/token";
 const UPLOAD_BODY_IMG_URL = "https://api.weixin.qq.com/cgi-bin/media/uploadimg";
 const UPLOAD_MATERIAL_URL = "https://api.weixin.qq.com/cgi-bin/material/add_material";
 const DRAFT_URL = "https://api.weixin.qq.com/cgi-bin/draft/add";
+const WECHAT_ANIMATED_GIF_MAX_SIZE = 10 * 1024 * 1024;
 
 async function fetchAccessToken(
   appId: string,
@@ -162,7 +163,7 @@ function htmlToPlainText(html: string): string {
   return text.trim();
 }
 
-async function uploadImage(
+export async function uploadImage(
   imagePath: string,
   accessToken: string,
   baseDir?: string,
@@ -171,6 +172,30 @@ async function uploadImage(
 ): Promise<UploadResponse> {
   const asset = await loadUploadAsset(imagePath, baseDir);
   let uploadAsset = asset;
+
+  const normalizedContentType = asset.contentType.split(";")[0]?.trim().toLowerCase() ?? "";
+  const isGif = asset.fileExt === ".gif" || normalizedContentType === "image/gif";
+  if (uploadType === "body" && isGif && asset.fileSize <= WECHAT_ANIMATED_GIF_MAX_SIZE) {
+    console.error(
+      `[wechat-api] Preserving animated GIF via permanent material upload: ${asset.filename} (${asset.fileSize} bytes)`,
+    );
+    const result = await uploadToWechat(
+      asset.buffer,
+      asset.filename,
+      "image/gif",
+      accessToken,
+      "material",
+      client,
+    );
+    const httpsUrl = toHttpsUrl(result.url);
+    if (!httpsUrl) {
+      throw new Error(`Permanent material upload for animated GIF ${asset.filename} returned no url`);
+    }
+    return {
+      url: httpsUrl,
+      media_id: result.media_id || "",
+    } as UploadResponse;
+  }
 
   if (uploadType === "body" && needsWechatBodyImageProcessing(asset)) {
     const prepared = await prepareWechatBodyImageUpload(asset);
@@ -235,7 +260,7 @@ async function uploadToWechat(
   return data;
 }
 
-async function uploadImagesInHtml(
+export async function uploadImagesInHtml(
   html: string,
   accessToken: string,
   baseDir: string,
@@ -256,6 +281,24 @@ async function uploadImagesInHtml(
   let updatedHtml = html;
   const imageMediaIds: string[] = [];
   const uploadedBySource = new Map<string, UploadResponse>();
+
+  const collectMaterialIfNeeded = async (imagePath: string, resp: UploadResponse): Promise<void> => {
+    const shouldUploadMaterial = articleType === "newspic" || (collectNewsCoverFallback && !firstCoverMediaId);
+    if (!shouldUploadMaterial) return;
+    let materialResp = resp.media_id
+      ? resp
+      : uploadedBySource.get(`${imagePath}:material`);
+    if (!materialResp) {
+      materialResp = await uploadImage(imagePath, accessToken, baseDir, "material", client);
+      uploadedBySource.set(`${imagePath}:material`, materialResp);
+    }
+    if (articleType === "newspic" && materialResp.media_id) {
+      imageMediaIds.push(materialResp.media_id);
+    }
+    if (collectNewsCoverFallback && !firstCoverMediaId && materialResp.media_id) {
+      firstCoverMediaId = materialResp.media_id;
+    }
+  };
 
   for (const match of matches) {
     const [fullTag, src] = match;
@@ -287,20 +330,7 @@ async function uploadImagesInHtml(
         .replace(/\ssrc=["'][^"']+["']/, ` src="${resp.url}"`)
         .replace(/\sdata-local-path=["'][^"']+["']/, "");
       updatedHtml = updatedHtml.replace(fullTag, newTag);
-      const shouldUploadMaterial = articleType === "newspic" || (collectNewsCoverFallback && !firstCoverMediaId);
-      if (shouldUploadMaterial) {
-        let materialResp = uploadedBySource.get(`${imagePath}:material`);
-        if (!materialResp) {
-          materialResp = await uploadImage(imagePath, accessToken, baseDir, "material", client);
-          uploadedBySource.set(`${imagePath}:material`, materialResp);
-        }
-        if (articleType === "newspic" && materialResp.media_id) {
-          imageMediaIds.push(materialResp.media_id);
-        }
-        if (collectNewsCoverFallback && !firstCoverMediaId && materialResp.media_id) {
-          firstCoverMediaId = materialResp.media_id;
-        }
-      }
+      await collectMaterialIfNeeded(imagePath, resp);
     } catch (err) {
       console.error(`[wechat-api] Failed to upload ${imagePath}:`, err);
     }
@@ -324,20 +354,7 @@ async function uploadImagesInHtml(
         : "display: block; width: 100%; margin: 1.5em auto;";
       const replacementTag = `<img src="${resp.url}" style="${imageStyle}">`;
       updatedHtml = replaceAllPlaceholders(updatedHtml, image.placeholder, replacementTag);
-      const shouldUploadMaterial = articleType === "newspic" || (collectNewsCoverFallback && !firstCoverMediaId);
-      if (shouldUploadMaterial) {
-        let materialResp = uploadedBySource.get(`${imagePath}:material`);
-        if (!materialResp) {
-          materialResp = await uploadImage(imagePath, accessToken, baseDir, "material", client);
-          uploadedBySource.set(`${imagePath}:material`, materialResp);
-        }
-        if (articleType === "newspic" && materialResp.media_id) {
-          imageMediaIds.push(materialResp.media_id);
-        }
-        if (collectNewsCoverFallback && !firstCoverMediaId && materialResp.media_id) {
-          firstCoverMediaId = materialResp.media_id;
-        }
-      }
+      await collectMaterialIfNeeded(imagePath, resp);
     } catch (err) {
       console.error(`[wechat-api] Failed to upload placeholder ${image.placeholder}:`, err);
     }
@@ -901,7 +918,24 @@ async function main(): Promise<void> {
   }
 }
 
-await main().catch((err) => {
-  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
-  process.exit(1);
-});
+function isDirectEntrypoint(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    const entryCandidate = entry.startsWith("file://") ? fileURLToPath(entry) : path.resolve(entry);
+    const selfPath = fs.realpathSync(fileURLToPath(import.meta.url));
+    const entryPath = fs.realpathSync(entryCandidate);
+    return process.platform === "win32"
+      ? selfPath.toLowerCase() === entryPath.toLowerCase()
+      : selfPath === entryPath;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectEntrypoint()) {
+  await main().catch((err) => {
+    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  });
+}

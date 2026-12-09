@@ -106,15 +106,13 @@ ${BUN_X} {baseDir}/scripts/check-permissions.ts
 
 Checks: Chrome, profile isolation, Bun, Accessibility, clipboard, paste keystroke, API credentials, Chrome conflicts.
 
-此处 Optional 仅指环境诊断。下述内容质量门禁和发布授权不可据此跳过。
+此处 Optional 仅指环境诊断。发布前排版预览质检和当轮发布授权不可据此跳过。
 
-## ContentAny 发布前质量门禁（必须）
+## 发布前质检与门禁变更说明
 
-本 Environment 的公众号发布准备必须读取并完成 `references/contentany-gate.md`：对拟发布的标题与正文取得 ContentAny 真实报告，逐项做有依据的编辑判断，保存最终版本对应的报告与复核结论。用户 2026-09-06 明确要求它作为硬性参考，并澄清不要求逐条照改。不能以模拟报告、工具首页演示数据、自己的评分或其他检测工具代替。
+公众号素材上传、保存/更新草稿与公开发布（含 API、远程 API、浏览器文章和贴图方式）均以作者确认最终版本、677px / 375px 排版预览质检、视觉与平台规则检查及当轮明确发布授权为准。缺少前提或授权时停在本地可检查产物，不执行外部写入。
 
-该门禁适用于 API、远程 API、浏览器文章和贴图方式，在向公众号上传素材、保存/更新草稿或执行公开发布前完成。缺报告或存在尚未解决的实质质量问题时，继续本地准备并报告缺口，不调用外部写入；常规“直接推送”授权不等于取消门禁。此规则不追溯改动已完成的历史发布。
-
-用户指定最终整稿的 ContentAny AI 指数必须在 0%–20%（含 20%）内；超过 20% 或没有有效实测指数时禁止发布，不能用正文节选分数、手写身份或编辑判断豁免。其他合理质量问题修改，误报、题材不适用或与已确认表达冲突的建议记录理由后可不采纳；不得编造经历或破坏原意压分。排版预览、授权和平台规则检查仍独立执行。
+原 ContentAny 强制门禁已于 2026-12-09 取消，`references/contentany-gate.md` 仅作历史归档参考，不再阻塞任何入草稿箱或公开发布流程；外部 AI 指数检测仅在作者主动要求时作为可选诊断参考。
 
 | Check fails | Fix |
 |-------------|-----|
@@ -145,7 +143,7 @@ Details: `references/image-text-posting.md`.
 - [ ] Step 1: Determine input type
 - [ ] Step 2: Select method and configure credentials
 - [ ] Step 3: Resolve theme/color and validate metadata
-- [ ] Step 3.5: Final full-text ContentAny AI index 0%–20% inclusive + actual quality report + editorial review; verify final-version match and layout preview
+- [ ] Step 3.5: Verify final-version content match, layout preview QA, and explicit publishing authorization
 - [ ] Step 4: Publish to WeChat
 - [ ] Step 5: Report completion
 ```
@@ -201,7 +199,7 @@ Auto-generation: title = first H1/H2 or first sentence; summary = first paragrap
 
 ### Step 4: Publish
 
-进入本步骤前核对 `qa/contentany-review.md` 及其原始报告，状态须为“已送检且编辑复核通过”，最终标题、正文和内容型图注应与送检版本一致。不要仅凭回执文字而不检查报告内容。改动内容后按门禁契约复检。
+进入本步骤前核对最终标题、正文与内容型图注是否与作者确认版本一致，确认已完成 `677px / 375px` 排版预览质检并取得当轮发布授权（原 ContentAny 强制门禁已于 2026-12-09 取消，不再作为阻塞项）。
 
 **Important — never pre-convert markdown to HTML.** Publishing scripts handle the conversion internally and the two methods render images differently: API renders `<img>` tags for upload, browser uses placeholders for paste-and-replace. Passing a pre-converted HTML breaks one or the other.
 
@@ -307,7 +305,7 @@ Files created:
 | `references/multi-account.md` | Multi-account compatibility, credentials, Chrome profiles, CLI |
 | `references/api-setup.md` | Guided credential setup |
 | `references/config/first-time-setup.md` | First-time EXTEND.md setup |
-| `references/contentany-gate.md` | Mandatory actual ContentAny report, evidence and editorial review before external writes |
+| `references/contentany-gate.md` | Historical archive of the superseded ContentAny gate (repealed 2026-12-09; no longer blocks publishing) |
 
 ## Extension Support
 

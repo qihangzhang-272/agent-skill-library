@@ -1,6 +1,10 @@
 ---
 name: build-visual-teaching
 description: 制作或修改 PPT、讲课稿、教学图片、图文课件与概念解释图；适用于沿用本次提供的视觉参考，以及融合官方截图、原图、书籍、原始 Skill 的课程任务。材料先行、文字主导、正文充分、真实素材原像素融合，结合可携带视觉基准与逐页验收；按本次受众和用途调整深度与风格。
+metadata:
+  asl:
+    requires:
+      - humanizer-zh
 ---
 
 # 图片与课程制作范式

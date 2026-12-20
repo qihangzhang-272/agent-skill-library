@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import {
   COLOR_PRESETS,
@@ -25,12 +26,13 @@ import type { CliOptions } from "baoyu-md";
 import { closeRenderer, renderMermaidToPng } from "baoyu-chrome-cdp/mermaid";
 import {
   isQihangTheme,
+  loadWechatLayoutModule,
   QIHANG_BASE_THEME,
   QIHANG_THEME,
-  qihangImageStyle,
-  renderQihangHtml,
   resolveBaoyuTheme,
-} from "../../qihang-wechat-layout/scripts/qihang-layout.ts";
+} from "./wechat-layout-loader.ts";
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 interface ImageInfo {
   placeholder: string;
@@ -66,6 +68,7 @@ interface MermaidCliOptions {
 type ConvertMarkdownOptions = Partial<Omit<CliOptions, "inputPath">> & {
   title?: string;
   mermaid?: MermaidCliOptions;
+  layoutModule?: string;
 };
 
 function escapeHtmlAttribute(value: string): string {
@@ -156,8 +159,11 @@ export async function convertMarkdown(
     primaryColor: options?.primaryColor,
     theme: resolveBaoyuTheme(theme),
   });
-  const html = isQihangTheme(theme)
-    ? await renderQihangHtml(rendered, {
+  const layoutModule = isQihangTheme(theme)
+    ? await loadWechatLayoutModule(SCRIPT_DIR, options?.layoutModule)
+    : undefined;
+  const html = layoutModule
+    ? await layoutModule.renderQihangHtml(rendered, {
         accent: options?.primaryColor,
         codeTheme: options?.codeTheme,
       })
@@ -183,15 +189,21 @@ export async function convertMarkdown(
   const contentImages = await resolveContentImages(images, baseDir, tempDir, "markdown-to-html");
 
   let finalContent = fs.readFileSync(finalHtmlPath, "utf-8");
-  const imageStyle = isQihangTheme(theme)
-    ? qihangImageStyle()
-    : "display: block; width: 100%; margin: 1.5em auto;";
   for (const image of contentImages) {
+    const imageOpts = {
+      src: image.localPath || image.originalPath,
+      alt: image.alt,
+    };
+    const isSeamless = layoutModule?.isSeamlessQihangImage?.(imageOpts) ?? false;
+    const imageStyle = layoutModule
+      ? layoutModule.qihangImageStyle(imageOpts)
+      : "display: block; width: 100%; margin: 1.5em auto;";
     const altAttr = image.alt !== undefined
       ? ` alt="${escapeHtmlAttribute(image.alt)}"`
       : "";
+    const seamlessAttr = isSeamless ? ' data-qihang-image="seamless"' : "";
     const imgTag = `<img src="${escapeHtmlAttribute(image.originalPath)}" `
-      + `data-local-path="${escapeHtmlAttribute(image.localPath)}"${altAttr} `
+      + `data-local-path="${escapeHtmlAttribute(image.localPath)}"${altAttr}${seamlessAttr} `
       + `style="${imageStyle}">`;
     finalContent = finalContent.replace(image.placeholder, imgTag);
   }
@@ -226,6 +238,7 @@ Usage:
 Options:
   --title <title>         Override title
   --theme <name>          Theme name (${[...THEME_NAMES, QIHANG_THEME].join(", ")}). Default: default
+  --layout-module <path>  Optional explicit path to qihang-layout.ts (overrides ASL_WECHAT_LAYOUT_ENTRY)
   --color <name|hex>      Primary color: ${colorNames}
   --font-family <name>    Font: ${fontFamilyNames}, or CSS value
   --font-size <N>         Font size: ${FONT_SIZE_OPTIONS.join(", ")} (default: 16px)
@@ -368,13 +381,25 @@ function extractMermaidArgs(argv: string[]): { renderArgs: string[]; mermaid: Me
 function extractQihangThemeArgs(argv: string[]): {
   renderArgs: string[];
   layoutTheme?: string;
+  layoutModule?: string;
 } {
   const renderArgs: string[] = [];
   let layoutTheme: string | undefined;
+  let layoutModule: string | undefined;
   let hasExplicitTheme = false;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i]!;
+    if (arg === "--layout-module" || arg.startsWith("--layout-module=")) {
+      const value = parseArgValue(argv, i, "--layout-module");
+      if (!value) {
+        console.error("Missing value for --layout-module");
+        printUsage(1);
+      }
+      layoutModule = value;
+      if (!arg.includes("=")) i += 1;
+      continue;
+    }
     if (arg === "--theme" || arg.startsWith("--theme=")) {
       hasExplicitTheme = true;
       const value = parseArgValue(argv, i, "--theme");
@@ -399,7 +424,7 @@ function extractQihangThemeArgs(argv: string[]): {
     renderArgs.push("--theme", QIHANG_BASE_THEME);
   }
 
-  return { renderArgs, layoutTheme };
+  return { renderArgs, layoutTheme, layoutModule };
 }
 
 async function main(): Promise<void> {
@@ -410,7 +435,7 @@ async function main(): Promise<void> {
 
   const { renderArgs: afterTitle, title } = extractTitleArg(args);
   const { renderArgs: afterMermaid, mermaid } = extractMermaidArgs(afterTitle);
-  const { renderArgs, layoutTheme } = extractQihangThemeArgs(afterMermaid);
+  const { renderArgs, layoutTheme, layoutModule } = extractQihangThemeArgs(afterMermaid);
   const options = parseArgs(renderArgs);
   if (!options) {
     printUsage(1);
@@ -430,7 +455,12 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const result = await convertMarkdown(markdownPath, { ...options, title, mermaid });
+  const result = await convertMarkdown(markdownPath, {
+    ...options,
+    title,
+    mermaid,
+    layoutModule,
+  });
   console.log(JSON.stringify(result, null, 2));
 }
 

@@ -2,6 +2,10 @@
 name: topic-research-deposition
 description: >
   Use when the user asks to 搜一下、调研、找资料、沉淀素材、补截图、做产品事实收集、投资/OSS research、公众号选题搜索、写作前第 0 步，或需要在写作/产品分析前建立可复查的 evidence folder.
+metadata:
+  asl:
+    requires:
+      - agent-reach
 ---
 
 # Topic Research Deposition

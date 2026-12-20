@@ -9,6 +9,9 @@ metadata:
       anyBins:
         - bun
         - npx
+  asl:
+    requires:
+      - qihang-wechat-layout
 ---
 
 # Markdown to HTML Converter
@@ -118,6 +121,7 @@ ${BUN_X} {baseDir}/scripts/main.ts <markdown_file> [options]
 | Option | Description | Default |
 |--------|-------------|---------|
 | `--theme <name>` | Theme name (default, grace, simple, modern, qihang-editorial) | default |
+| `--layout-module <path>` | Explicit path to `qihang-layout.ts` (overrides `ASL_WECHAT_LAYOUT_ENTRY`) | sibling skill |
 | `--color <name\|hex>` | Primary color: preset name or hex value | theme default |
 | `--font-family <name>` | Font: sans, serif, serif-cjk, mono, or CSS value | theme default |
 | `--font-size <N>` | Font size: 14px, 15px, 16px, 17px, 18px | 16px |

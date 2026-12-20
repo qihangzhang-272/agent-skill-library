@@ -9,6 +9,9 @@ metadata:
       anyBins:
         - bun
         - npx
+  asl:
+    requires:
+      - qihang-wechat-layout
 ---
 
 # Post to WeChat Official Account
@@ -86,7 +89,7 @@ Raw `ssh` / `scp` options are intentionally not supported; only the typed keys a
 
 **Theme options**: default, grace, simple, modern, qihang-editorial. **Color presets**: blue, green, vermilion, yellow, purple, sky, rose, olive, black, gray, pink, red, orange (or hex).
 
-`qihang-editorial` 由 `qihang-wechat-layout` 维护；Markdown 预览、API 发布和浏览器发布共用同一主题实现，不在本技能另存 CSS。
+`qihang-editorial` 由 `qihang-wechat-layout` 维护（已声明于 `metadata.asl.requires`）；脚本通过显式 `--layout-module` / `ASL_WECHAT_LAYOUT_ENTRY` 或标准同级技能目录动态解析，无静态跨技能硬导入，Markdown 预览、API 发布和浏览器发布共用同一主题实现。
 
 **Value priority**: CLI args → frontmatter → EXTEND.md (account-level → global) → skill defaults.
 

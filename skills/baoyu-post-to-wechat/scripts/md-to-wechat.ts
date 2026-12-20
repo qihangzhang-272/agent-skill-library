@@ -2,6 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import process from "node:process";
+import { fileURLToPath } from "node:url";
 
 import {
   cleanSummaryText,
@@ -20,10 +21,12 @@ import {
 import { closeRenderer, renderMermaidToPng } from "baoyu-chrome-cdp/mermaid";
 import {
   isQihangTheme,
+  loadWechatLayoutModule,
   QIHANG_THEME,
-  renderQihangHtml,
   resolveBaoyuTheme,
-} from "../../qihang-wechat-layout/scripts/qihang-layout.ts";
+} from "./wechat-layout-loader.ts";
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 interface ImageInfo {
   placeholder: string;
@@ -42,7 +45,13 @@ interface ParsedResult {
 
 export async function convertMarkdown(
   markdownPath: string,
-  options?: { title?: string; theme?: string; color?: string; citeStatus?: boolean },
+  options?: {
+    title?: string;
+    theme?: string;
+    color?: string;
+    citeStatus?: boolean;
+    layoutModule?: string;
+  },
 ): Promise<ParsedResult> {
   const baseDir = path.dirname(markdownPath);
   const content = fs.readFileSync(markdownPath, "utf-8");
@@ -106,8 +115,11 @@ export async function convertMarkdown(
     primaryColor,
     theme: resolveBaoyuTheme(requestedTheme),
   });
-  const html = isQihangTheme(requestedTheme)
-    ? await renderQihangHtml(rendered, { accent: primaryColor })
+  const layoutModule = isQihangTheme(requestedTheme)
+    ? await loadWechatLayoutModule(SCRIPT_DIR, options?.layoutModule)
+    : undefined;
+  const html = layoutModule
+    ? await layoutModule.renderQihangHtml(rendered, { accent: primaryColor })
     : rendered.html;
   fs.writeFileSync(htmlPath, html, "utf-8");
 
@@ -130,7 +142,8 @@ Usage:
 
 Options:
   --title <title>     Override title
-  --theme <name>      Theme name (default, grace, simple, modern, ${QIHANG_THEME})
+  --theme <name>          Theme name (default, grace, simple, modern, ${QIHANG_THEME})
+  --layout-module <path>  Optional explicit path to qihang-layout.ts (overrides ASL_WECHAT_LAYOUT_ENTRY)
   --color <name|hex>  Primary color (blue, green, vermilion, etc. or hex)
   --no-cite           Disable bottom citations for ordinary external links
   --help              Show this help
@@ -167,6 +180,7 @@ async function main(): Promise<void> {
   let title: string | undefined;
   let theme: string | undefined;
   let color: string | undefined;
+  let layoutModule: string | undefined;
   let citeStatus = true;
 
   for (let i = 0; i < args.length; i++) {
@@ -175,6 +189,8 @@ async function main(): Promise<void> {
       title = args[++i];
     } else if (arg === "--theme" && args[i + 1]) {
       theme = args[++i];
+    } else if (arg === "--layout-module" && args[i + 1]) {
+      layoutModule = args[++i];
     } else if (arg === "--color" && args[i + 1]) {
       color = args[++i];
     } else if (arg === "--cite") {
@@ -196,7 +212,13 @@ async function main(): Promise<void> {
     process.exit(1);
   }
 
-  const result = await convertMarkdown(markdownPath, { title, theme, color, citeStatus });
+  const result = await convertMarkdown(markdownPath, {
+    title,
+    theme,
+    color,
+    citeStatus,
+    layoutModule,
+  });
   console.log(JSON.stringify(result, null, 2));
 }
 

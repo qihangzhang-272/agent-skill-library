@@ -1,6 +1,10 @@
 ---
 name: investment-ai-product-judgment
 description: Run the library's AI-native product judgment inside the investment workflow. Use after facts are collected and before market, unit economics, scorecard, DD, or IC memo writing. This skill evaluates whether the AI product is genuinely AI-native, commercially coherent, narratively clear, and product/BP-valid.
+metadata:
+  asl:
+    requires:
+      - ai-product-analyzer
 ---
 
 # Investment AI Product Judgment

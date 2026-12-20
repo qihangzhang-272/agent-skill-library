@@ -24,8 +24,10 @@ import {
 } from "./wechat-remote-publish.ts";
 import {
   isQihangTheme,
-  qihangImageStyle,
-} from "../../qihang-wechat-layout/scripts/qihang-layout.ts";
+  loadWechatLayoutModule,
+} from "./wechat-layout-loader.ts";
+
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 
 interface AccessTokenResponse {
   access_token?: string;
@@ -50,6 +52,7 @@ export interface ImageInfo {
   placeholder: string;
   localPath: string;
   originalPath: string;
+  alt?: string;
 }
 
 interface MarkdownRenderResult {
@@ -269,6 +272,7 @@ export async function uploadImagesInHtml(
   collectNewsCoverFallback: boolean = false,
   client: WechatClient = wechatHttp,
   theme?: string,
+  layoutModulePath?: string,
 ): Promise<{ html: string; firstCoverMediaId: string; imageMediaIds: string[] }> {
   const imgRegex = /<img[^>]*\ssrc=["']([^"']+)["'][^>]*>/gi;
   const matches = [...html.matchAll(imgRegex)];
@@ -276,6 +280,10 @@ export async function uploadImagesInHtml(
   if (matches.length === 0 && contentImages.length === 0) {
     return { html, firstCoverMediaId: "", imageMediaIds: [] };
   }
+
+  const layoutModule = isQihangTheme(theme)
+    ? await loadWechatLayoutModule(SCRIPT_DIR, layoutModulePath)
+    : undefined;
 
   let firstCoverMediaId = "";
   let updatedHtml = html;
@@ -349,10 +357,13 @@ export async function uploadImagesInHtml(
         uploadedBySource.set(imagePath, resp);
       }
 
-      const imageStyle = isQihangTheme(theme)
-        ? qihangImageStyle()
+      const imageOpts = { src: imagePath, alt: image.alt };
+      const isSeamless = layoutModule?.isSeamlessQihangImage?.(imageOpts) ?? false;
+      const imageStyle = layoutModule
+        ? layoutModule.qihangImageStyle(imageOpts)
         : "display: block; width: 100%; margin: 1.5em auto;";
-      const replacementTag = `<img src="${resp.url}" style="${imageStyle}">`;
+      const seamlessAttr = isSeamless ? ' data-qihang-image="seamless"' : "";
+      const replacementTag = `<img src="${resp.url}"${seamlessAttr} style="${imageStyle}">`;
       updatedHtml = replaceAllPlaceholders(updatedHtml, image.placeholder, replacementTag);
       await collectMaterialIfNeeded(imagePath, resp);
     } catch (err) {
@@ -451,6 +462,7 @@ function renderMarkdownWithPlaceholders(
   color?: string,
   citeStatus: boolean = true,
   title?: string,
+  layoutModule?: string,
 ): MarkdownRenderResult {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
@@ -465,6 +477,7 @@ function renderMarkdownWithPlaceholders(
   if (title) args.push("--title", title);
   if (theme) args.push("--theme", theme);
   if (color) args.push("--color", color);
+  if (layoutModule) args.push("--layout-module", layoutModule);
   if (!citeStatus) args.push("--no-cite");
 
   console.error(`[wechat-api] Rendering markdown with placeholders via md-to-wechat: ${theme}${color ? `, color: ${color}` : ""}, citeStatus: ${citeStatus}`);
@@ -513,6 +526,7 @@ Options:
   --summary <text>    Article summary/digest (max 128 chars)
   --source-url <url>  Original article URL ("阅读原文" link, max 1KB)
   --theme <name>      Theme name for markdown (default, grace, simple, modern, qihang-editorial). Default: default
+  --layout-module <p> Optional explicit path to qihang-layout.ts (overrides ASL_WECHAT_LAYOUT_ENTRY)
   --color <name|hex>  Primary color (blue, green, vermilion, etc. or hex)
   --cover <path>      Cover image path (local or URL)
   --account <alias>   Select account by alias (for multi-account setups)
@@ -569,6 +583,7 @@ interface CliArgs {
   summary?: string;
   sourceUrl?: string;
   theme: string;
+  layoutModule?: string;
   color?: string;
   cover?: string;
   account?: string;
@@ -617,6 +632,8 @@ function parseArgs(argv: string[]): CliArgs {
       args.sourceUrl = argv[++i];
     } else if (arg === "--theme" && argv[i + 1]) {
       args.theme = argv[++i]!;
+    } else if (arg === "--layout-module" && argv[i + 1]) {
+      args.layoutModule = argv[++i];
     } else if (arg === "--color" && argv[i + 1]) {
       args.color = argv[++i];
     } else if (arg === "--cover" && argv[i + 1]) {
@@ -775,7 +792,7 @@ async function main(): Promise<void> {
     if (!sourceUrl) sourceUrl = frontmatter.sourceUrl || frontmatter.contentSourceUrl || frontmatter.content_source_url || "";
 
     console.error(`[wechat-api] Theme: ${args.theme}${args.color ? `, color: ${args.color}` : ""}, citeStatus: ${args.citeStatus}`);
-    const rendered = renderMarkdownWithPlaceholders(filePath, args.theme, args.color, args.citeStatus, args.title);
+    const rendered = renderMarkdownWithPlaceholders(filePath, args.theme, args.color, args.citeStatus, args.title, args.layoutModule);
     htmlPath = rendered.htmlPath;
     contentImages = rendered.contentImages;
     if (!title) title = rendered.title;
@@ -857,6 +874,7 @@ async function main(): Promise<void> {
       needNewsCoverFallback,
       client,
       args.theme,
+      args.layoutModule,
     );
     htmlContent = processedHtml;
 

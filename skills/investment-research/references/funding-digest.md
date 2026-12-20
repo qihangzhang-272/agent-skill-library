@@ -30,7 +30,7 @@ Trigger on any of these patterns:
 ## Nested Skills
 
 This skill produces a one-slide PPTX briefing:
-- **Read** `/mnt/skills/public/pptx/SKILL.md` before generating the PowerPoint (and its sub-reference `pptxgenjs.md` for creating from scratch)
+- Follow the active host's PowerPoint / `pptxgenjs` guidance before generating the deck from scratch.
 
 ## Entity Resolution & Tool Robustness
 
@@ -299,7 +299,7 @@ async function fetchLogo(companyName, outputDir) {
 ```
 
 **Logo guidelines:**
-- Save all logos to `/home/claude/logos/[company-name].png`
+- Save all logos to `<run-dir>/logos/[company-name].png`
 - All logos are 128×128 PNG with transparent backgrounds
 - On the slide, display logos at 0.35"–0.5" tall — they're accents, not focal points
 - Initial-fallback circles use gray (`BDBDBD`) fill with white text — consistent with the monochrome palette
@@ -307,7 +307,7 @@ async function fetchLogo(companyName, outputDir) {
 
 ### Step 7: Generate the One-Page PPTX
 
-Read `/mnt/skills/public/pptx/SKILL.md` and `/mnt/skills/public/pptx/pptxgenjs.md` before creating the slide.
+Review your active PowerPoint / `pptxgenjs` workflow rules before creating the slide.
 
 Create a **single-slide** PowerPoint using `pptxgenjs`. The slide should be information-dense but visually clean — think "executive dashboard" not "wall of text."
 
@@ -459,19 +459,19 @@ const SLIDE_W = 13.33; // 16:9 slide width in inches
 //    - Center the table: x = (SLIDE_W - tableWidth) / 2
 // 5. Footer
 
-pres.writeFile({ fileName: "/home/claude/deal-flow-digest.pptx" });
+pres.writeFile({ fileName: "./deal-flow-digest.pptx" });
 ```
 
 Use factory functions (not shared objects) for shadows and repeated styles per the pptxgenjs pitfalls guidance.
 
 ### Step 8: QA the Slide
 
-Follow the QA process from the PPTX skill:
+Follow the QA process for PPTX deliverables:
 
 1. **Content QA:** `python -m markitdown deal-flow-digest.pptx` — verify all text, numbers, company names, valuation figures, and deal links are correct
 2. **Visual QA:** Convert to image and inspect:
    ```bash
-   python /mnt/skills/public/pptx/scripts/office/soffice.py --headless --convert-to pdf deal-flow-digest.pptx
+   soffice --headless --convert-to pdf deal-flow-digest.pptx
    pdftoppm -jpeg -r 200 deal-flow-digest.pdf slide
    ```
    Check for overlapping elements, text overflow, alignment issues, low-contrast text, logo sizing problems, and that deal link text is visible.
@@ -480,7 +480,7 @@ Follow the QA process from the PPTX skill:
 
 ### Step 9: Present Results
 
-1. Copy the final `.pptx` to `/mnt/user-data/outputs/`
+1. Copy the final `.pptx` to the project output folder (`<output-dir>/`)
 2. Use `present_files` to share the slide
 3. Provide a 2–3 sentence verbal summary:
    - "Your digest covers X rounds totaling $Y raised across [sectors]."

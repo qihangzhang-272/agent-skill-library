@@ -9,6 +9,9 @@ metadata:
       anyBins:
         - bun
         - npx
+  asl:
+    requires:
+      - baoyu-image-gen
 ---
 
 # Knowledge Comic Creator

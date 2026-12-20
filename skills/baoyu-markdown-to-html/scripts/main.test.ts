@@ -124,20 +124,23 @@ test("CLI renders Obsidian wikilink images with alt text and Attachments fallbac
   );
 });
 
-test("CLI renders the shared qihang editorial theme", async () => {
+test("CLI renders the shared qihang editorial theme with minimalist trio and seamless GIF", async () => {
   const root = await makeTempDir("qihang-wechat-layout-preview-");
   const markdownPath = path.join(root, "article.md");
+  await fs.writeFile(path.join(root, "opening-banner.gif"), "GIF89a", "utf-8");
   await fs.writeFile(path.join(root, "figure.png"), "image", "utf-8");
   await fs.writeFile(
     markdownPath,
     [
       "# 测试标题",
       "",
+      "![开篇签条](opening-banner.gif)",
+      "",
       "## 一个清楚的判断",
       "",
       "正文包含 **关键判断**。",
       "",
-      '<span data-qihang-emphasis="highlight">理解受众</span>，保留<span data-qihang-emphasis="wave">可能</span>。',
+      '<span data-qihang-emphasis="bracket">理解受众</span>，保留<span data-qihang-emphasis="wave">可能</span>。',
       "",
       "---",
       "",
@@ -181,7 +184,10 @@ test("CLI renders the shared qihang editorial theme", async () => {
   assert.match(html, /data-qihang-marker="h2"[^>]*>01<\/span>/);
   assert.match(html, /<h3[^>]*style="[^"]*background: linear-gradient/);
   assert.match(html, /<strong[^>]*style="[^"]*color: #2447D8/);
-  assert.match(html, /data-qihang-emphasis="highlight"[^>]*background-color:\s*#EEF2FF/);
+  assert.match(html, /data-qihang-emphasis="bracket"/);
+  assert.match(html, /data-qihang-marker="bracket-open"[^>]*>\[<\/span>/);
+  assert.match(html, /data-qihang-marker="bracket-close"[^>]*>\]<\/span>/);
+  assert.doesNotMatch(html, /data-qihang-emphasis="highlight"[^>]*background-color:\s*#EEF2FF/i);
   assert.match(html, /data-qihang-emphasis="wave"[^>]*text-decoration-style:\s*wavy/);
   assert.match(html, /<hr[^>]*border-top:\s*1px dashed #2447D8/);
   assert.match(html, /<blockquote[^>]*style="[^"]*text-align: center/);
@@ -189,5 +195,26 @@ test("CLI renders the shared qihang editorial theme", async () => {
   assert.match(html, /data-qihang-marker="check"[^>]*>✓<\/span>/);
   assert.match(html, /<table[^>]*style="[^"]*border-top: 2px solid #2447D8/);
   assert.match(html, /<ul[^>]*style="[^"]*list-style: none/);
+  assert.match(html, /<img src="opening-banner\.gif"[^>]*data-qihang-image="seamless"[^>]*border: none; border-radius: 0/);
   assert.match(html, /<img src="figure\.png"[^>]*border-radius: 12px/);
+});
+
+test("CLI reports clear error when --layout-module points to missing qihang-wechat-layout", async () => {
+  const root = await makeTempDir("qihang-layout-missing-");
+  const markdownPath = path.join(root, "article.md");
+  await fs.writeFile(markdownPath, "# 标题\n\n正文。\n", "utf-8");
+
+  await assert.rejects(
+    execFileAsync(
+      process.execPath,
+      [
+        SCRIPT_PATH,
+        markdownPath,
+        "--theme", "qihang-editorial",
+        "--layout-module", path.join(root, "nonexistent-layout.ts"),
+      ],
+      { cwd: SCRIPT_DIR },
+    ),
+    /Missing required skill dependency 'qihang-wechat-layout'/,
+  );
 });

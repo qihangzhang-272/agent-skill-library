@@ -1,6 +1,10 @@
 ---
 name: investment-research
 description: Collect and organize source-backed facts before AI investment analysis. Use before IC memo, investment memo, AI case investment review, DD prep, or visual investment report when product, company, financing, customer, pricing, competitor, GitHub, or market facts are missing. This skill deposits facts only and does not write investment conclusions.
+metadata:
+  asl:
+    requires:
+      - agent-reach
 ---
 
 # Investment Research

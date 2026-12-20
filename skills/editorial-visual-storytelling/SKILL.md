@@ -6,6 +6,11 @@ description: >
   emotionally empty, overloaded with labels/arrows, or when the user asks for 漫画文案、配图文案、视觉叙事、
   封面概念、架构图内容设计、信息图脚本、知识漫画分镜、头像角色讲解图、固定人物 IP 配图、角色参与文章讲述. Produces the visual editorial brief and exact
   on-image copy that downstream Baoyu rendering skills must follow.
+metadata:
+  asl:
+    requires:
+      - humanizer-zh
+      - editorial-screenshot-curation
 ---
 
 # Editorial Visual Storytelling

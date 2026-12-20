@@ -5,6 +5,9 @@ metadata:
   version: 1.117.4
   openclaw:
     homepage: https://github.com/JimLiu/baoyu-skills#baoyu-infographic
+  asl:
+    requires:
+      - baoyu-image-gen
 ---
 
 # Infographic Generator

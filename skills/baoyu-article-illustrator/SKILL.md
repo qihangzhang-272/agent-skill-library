@@ -5,6 +5,9 @@ metadata:
   version: 1.117.4
   openclaw:
     homepage: https://github.com/JimLiu/baoyu-skills#baoyu-article-illustrator
+  asl:
+    requires:
+      - baoyu-image-gen
 ---
 
 # Article Illustrator

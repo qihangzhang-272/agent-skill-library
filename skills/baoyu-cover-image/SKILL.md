@@ -5,6 +5,9 @@ metadata:
   version: 1.117.5
   openclaw:
     homepage: https://github.com/JimLiu/baoyu-skills#baoyu-cover-image
+  asl:
+    requires:
+      - baoyu-image-gen
 ---
 
 # Cover Image Generator

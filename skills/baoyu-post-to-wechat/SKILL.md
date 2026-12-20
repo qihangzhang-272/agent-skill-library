@@ -206,12 +206,12 @@ Auto-generation: title = first H1/H2 or first sentence; summary = first paragrap
 
 **Important — never pre-convert markdown to HTML.** Publishing scripts handle the conversion internally and the two methods render images differently: API renders `<img>` tags for upload, browser uses placeholders for paste-and-replace. Passing a pre-converted HTML breaks one or the other.
 
-**Markdown citation default**: for markdown input, ordinary external links are converted to bottom citations by default. Use `--no-cite` only if the user explicitly wants to keep inline links. Existing HTML input is left as-is.
+**Markdown citation default**: aligned with `baoyu-markdown-to-html`, ordinary external links stay inline by default (`citeStatus = false`). Pass `--cite` when the user explicitly asks to convert external links to bottom citations, or `--no-cite` to enforce inline links. Existing HTML input is left as-is.
 
 **API method** (accepts `.md` or `.html`):
 
 ```bash
-${BUN_X} {baseDir}/scripts/wechat-api.ts <file> --theme <theme> [--color <color>] [--title <title>] [--summary <summary>] [--author <author>] [--cover <cover_path>] [--source-url <url>] [--no-cite]
+${BUN_X} {baseDir}/scripts/wechat-api.ts <file> --theme <theme> [--color <color>] [--title <title>] [--summary <summary>] [--author <author>] [--cover <cover_path>] [--source-url <url>] [--cite | --no-cite]
 ```
 
 Always pass `--theme` even if it's `default`. Only pass `--color` when explicitly set by the user or EXTEND.md.
@@ -234,7 +234,7 @@ Any `--remote-*` flag implies `--remote`. CLI values override account-level then
 **Browser method** (accepts `--markdown` or `--html`):
 
 ```bash
-${BUN_X} {baseDir}/scripts/wechat-article.ts --markdown <markdown_file> --theme <theme> [--color <color>] [--no-cite]
+${BUN_X} {baseDir}/scripts/wechat-article.ts --markdown <markdown_file> --theme <theme> [--color <color>] [--cite | --no-cite]
 ${BUN_X} {baseDir}/scripts/wechat-article.ts --html <html_file>
 ```
 

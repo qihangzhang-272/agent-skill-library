@@ -15,6 +15,59 @@ interface ImageInfo {
   placeholder: string;
   localPath: string;
   originalPath: string;
+  alt?: string;
+}
+
+export interface CdpImageFailure {
+  source: string;
+  placeholder?: string;
+  reason: string;
+}
+
+export const MANAGED_PLACEHOLDER_REGEX = /(?<![A-Za-z0-9_])WECHATIMGPH_\d+(?!\d)/g;
+
+export function findRemainingManagedPlaceholders(content: string): string[] {
+  const matches = content.match(MANAGED_PLACEHOLDER_REGEX) ?? [];
+  return [...new Set(matches)];
+}
+
+export class WechatCdpImageError extends Error {
+  readonly failures: CdpImageFailure[];
+  readonly remainingPlaceholders: string[];
+
+  constructor(
+    failures: CdpImageFailure[],
+    remainingPlaceholders: string[] = [],
+  ) {
+    const parts: string[] = [];
+    if (failures.length > 0) {
+      const details = failures
+        .map((failure) => {
+          const prefix = failure.placeholder
+            ? `${failure.placeholder} (${failure.source})`
+            : failure.source;
+          return `${prefix}: ${failure.reason}`;
+        })
+        .join('; ');
+      parts.push(`Failed to insert ${failures.length} body image(s): ${details}`);
+    }
+    if (remainingPlaceholders.length > 0) {
+      parts.push(`Unresolved image placeholder(s) remain in editor: ${remainingPlaceholders.join(', ')}`);
+    }
+    super(parts.join(' | ') || 'Editor image insertion verification failed');
+    this.name = 'WechatCdpImageError';
+    this.failures = failures;
+    this.remainingPlaceholders = remainingPlaceholders;
+  }
+}
+
+export function assertCdpImageIntegrity(
+  failures: CdpImageFailure[],
+  remainingPlaceholders: string[] = [],
+): void {
+  if (failures.length > 0 || remainingPlaceholders.length > 0) {
+    throw new WechatCdpImageError(failures, remainingPlaceholders);
+  }
 }
 
 interface ArticleOptions {
@@ -373,6 +426,17 @@ async function verifyTitleUnchangedBeforeSave(session: ChromeSession, expectedTi
   }
 }
 
+async function findRemainingPlaceholdersInEditor(session: ChromeSession): Promise<string[]> {
+  const raw = await evaluate<string>(session, `
+    (function() {
+      const editor = document.querySelector(${JSON.stringify(BODY_EDITOR_SELECTOR)});
+      if (!editor) return '';
+      return (editor.innerText || '') + '\\n' + (editor.innerHTML || '');
+    })()
+  `);
+  return findRemainingManagedPlaceholders(raw || '');
+}
+
 async function prepareEditorPasteTarget(
   session: ChromeSession,
   context: string,
@@ -430,7 +494,7 @@ async function parseMarkdownWithPlaceholders(
   markdownPath: string,
   theme?: string,
   color?: string,
-  citeStatus: boolean = true
+  citeStatus: boolean = false
 ): Promise<{ title: string; author: string; summary: string; htmlPath: string; contentImages: ImageInfo[] }> {
   const __filename = fileURLToPath(import.meta.url);
   const __dirname = path.dirname(__filename);
@@ -442,7 +506,7 @@ async function parseMarkdownWithPlaceholders(
     : ['-y', 'bun', mdToWechatScript, markdownPath];
   if (theme) args.push('--theme', theme);
   if (color) args.push('--color', color);
-  if (!citeStatus) args.push('--no-cite');
+  args.push(citeStatus ? '--cite' : '--no-cite');
 
   const result = spawnSync(command, args, {
     stdio: ['inherit', 'pipe', 'pipe'],
@@ -823,7 +887,7 @@ async function waitForDraftSaved(session: ChromeSession, timeoutMs = 60_000): Pr
 }
 
 export async function postArticle(options: ArticleOptions): Promise<void> {
-  const { title, content, htmlFile, markdownFile, theme, color, citeStatus = true, author, summary, images = [], submit = false, profileDir, cdpPort } = options;
+  const { title, content, htmlFile, markdownFile, theme, color, citeStatus = false, author, summary, images = [], submit = false, profileDir, cdpPort } = options;
   let { contentImages = [] } = options;
   let effectiveTitle = title || '';
   let effectiveAuthor = author || '';
@@ -986,6 +1050,8 @@ export async function postArticle(options: ArticleOptions): Promise<void> {
     await clickElement(session, BODY_EDITOR_SELECTOR);
     await sleep(500);
 
+    const imageFailures: CdpImageFailure[] = [];
+
     if (effectiveHtmlFile && fs.existsSync(effectiveHtmlFile)) {
       console.log(`[wechat] Inserting HTML content from: ${effectiveHtmlFile}`);
       await prepareEditorPasteTarget(session, 'body content paste', { clickEditor: true });
@@ -1011,37 +1077,70 @@ export async function postArticle(options: ArticleOptions): Promise<void> {
         console.log(`[wechat] Inserting ${contentImages.length} images...`);
         for (let i = 0; i < contentImages.length; i++) {
           const img = contentImages[i]!;
+          const sourceLabel = img.originalPath || img.localPath;
           console.log(`[wechat] [${i + 1}/${contentImages.length}] Processing: ${img.placeholder}`);
 
           const found = await selectAndReplacePlaceholder(session, img.placeholder);
           if (!found) {
-            console.warn(`[wechat] Placeholder not found: ${img.placeholder}`);
+            console.error(`[wechat] Placeholder not found: ${img.placeholder} (${sourceLabel})`);
+            imageFailures.push({
+              placeholder: img.placeholder,
+              source: sourceLabel,
+              reason: 'placeholder not found in editor',
+            });
             continue;
           }
 
-          await sleep(500);
+          try {
+            await sleep(500);
 
-          console.log('[wechat] Deleting placeholder with Backspace...');
-          await pressDeleteKey(session);
-          await sleep(200);
+            console.log('[wechat] Deleting placeholder with Backspace...');
+            await pressDeleteKey(session);
+            await sleep(200);
 
-          console.log(`[wechat] Uploading image: ${path.basename(img.localPath)}`);
-          await prepareEditorPasteTarget(session, 'inline image upload');
-          await uploadImageThroughFileInput(session, img.localPath);
-          await sleep(1000);
-          await verifyTitleUnchangedBeforeSave(session, effectiveTitle);
-          await removeExtraEmptyLineAfterImage(session);
+            console.log(`[wechat] Uploading image: ${path.basename(img.localPath)}`);
+            await prepareEditorPasteTarget(session, 'inline image upload');
+            await uploadImageThroughFileInput(session, img.localPath);
+            await sleep(1000);
+            await verifyTitleUnchangedBeforeSave(session, effectiveTitle);
+            await removeExtraEmptyLineAfterImage(session);
+          } catch (err) {
+            const reason = err instanceof Error ? err.message : String(err);
+            console.error(`[wechat] Failed to insert image ${img.placeholder} (${sourceLabel}): ${reason}`);
+            imageFailures.push({
+              placeholder: img.placeholder,
+              source: sourceLabel,
+              reason,
+            });
+          }
         }
-        console.log('[wechat] All images inserted.');
+        if (imageFailures.length === 0) {
+          console.log('[wechat] All images inserted.');
+        }
       }
     } else if (content) {
       for (const img of images) {
-        if (fs.existsSync(img)) {
+        if (!fs.existsSync(img)) {
+          console.error(`[wechat] Leading image not found: ${img}`);
+          imageFailures.push({
+            source: img,
+            reason: `Image file not found: ${img}`,
+          });
+          continue;
+        }
+        try {
           console.log(`[wechat] Uploading image: ${img}`);
           await prepareEditorPasteTarget(session, 'leading image upload');
           await uploadImageThroughFileInput(session, img);
           await sleep(1000);
           await removeExtraEmptyLineAfterImage(session);
+        } catch (err) {
+          const reason = err instanceof Error ? err.message : String(err);
+          console.error(`[wechat] Failed to upload leading image ${img}: ${reason}`);
+          imageFailures.push({
+            source: img,
+            reason,
+          });
         }
       }
 
@@ -1091,6 +1190,9 @@ export async function postArticle(options: ArticleOptions): Promise<void> {
 
     await verifyTitleUnchangedBeforeSave(session, effectiveTitle);
 
+    const remainingPlaceholders = await findRemainingPlaceholdersInEditor(session);
+    assertCdpImageIntegrity(imageFailures, remainingPlaceholders);
+
     console.log('[wechat] Saving as draft...');
     await evaluate(session, `document.querySelector('#js_submit button').click()`);
     const appmsgid = await waitForDraftSaved(session);
@@ -1115,7 +1217,8 @@ Options:
   --markdown <path>  Markdown file to convert and post (recommended)
   --theme <name>     Theme for markdown (default, grace, simple, modern, qihang-editorial)
   --color <name|hex> Primary color (blue, green, vermilion, etc. or hex)
-  --no-cite          Disable bottom citations for ordinary external links in markdown mode
+  --cite             Convert ordinary external links to bottom citations in markdown mode. Default: off (aligned with baoyu-markdown-to-html)
+  --no-cite          Keep ordinary external links inline in markdown mode (default)
   --author <name>    Author name
   --summary <text>   Article summary
   --image <path>     Content image, can repeat (only with --content)
@@ -1134,8 +1237,9 @@ Examples:
 Markdown mode:
   Images in markdown are converted to placeholders. After pasting HTML,
   each placeholder is selected, scrolled into view, deleted, and replaced
-  with the actual image via paste. Ordinary external links are converted to
-  bottom citations by default.
+  with the actual image via paste. Ordinary external links stay inline by
+  default (aligned with baoyu-markdown-to-html); pass --cite to convert them
+  to bottom citations.
 `);
   process.exit(0);
 }
@@ -1151,7 +1255,7 @@ async function main(): Promise<void> {
   let markdownFile: string | undefined;
   let theme: string | undefined;
   let color: string | undefined;
-  let citeStatus = true;
+  let citeStatus = false;
   let author: string | undefined;
   let summary: string | undefined;
   let submit = false;
@@ -1196,9 +1300,26 @@ async function main(): Promise<void> {
   await postArticle({ title: title || '', content, htmlFile, markdownFile, theme, color, citeStatus, author, summary, images, submit, profileDir, cdpPort });
 }
 
-await main().then(() => {
-  process.exit(0);
-}).catch((err) => {
-  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
-  process.exit(1);
-});
+function isDirectEntrypoint(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  try {
+    const entryCandidate = entry.startsWith('file://') ? fileURLToPath(entry) : path.resolve(entry);
+    const selfPath = fs.realpathSync(fileURLToPath(import.meta.url));
+    const entryPath = fs.realpathSync(entryCandidate);
+    return process.platform === 'win32'
+      ? selfPath.toLowerCase() === entryPath.toLowerCase()
+      : selfPath === entryPath;
+  } catch {
+    return false;
+  }
+}
+
+if (isDirectEntrypoint()) {
+  await main().then(() => {
+    process.exit(0);
+  }).catch((err) => {
+    console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+    process.exit(1);
+  });
+}

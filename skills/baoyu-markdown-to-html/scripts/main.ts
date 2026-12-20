@@ -190,8 +190,16 @@ export async function convertMarkdown(
 
   let finalContent = fs.readFileSync(finalHtmlPath, "utf-8");
   for (const image of contentImages) {
+    let resolvedLocalPath = image.localPath;
+    if (resolvedLocalPath && !fs.existsSync(resolvedLocalPath) && /[?#]/.test(resolvedLocalPath)) {
+      const strippedLocal = resolvedLocalPath.split(/[?#]/)[0]!;
+      if (fs.existsSync(strippedLocal)) {
+        resolvedLocalPath = strippedLocal;
+        image.localPath = strippedLocal;
+      }
+    }
     const imageOpts = {
-      src: image.localPath || image.originalPath,
+      src: image.originalPath || resolvedLocalPath,
       alt: image.alt,
     };
     const isSeamless = layoutModule?.isSeamlessQihangImage?.(imageOpts) ?? false;
@@ -203,7 +211,7 @@ export async function convertMarkdown(
       : "";
     const seamlessAttr = isSeamless ? ' data-qihang-image="seamless"' : "";
     const imgTag = `<img src="${escapeHtmlAttribute(image.originalPath)}" `
-      + `data-local-path="${escapeHtmlAttribute(image.localPath)}"${altAttr}${seamlessAttr} `
+      + `data-local-path="${escapeHtmlAttribute(resolvedLocalPath)}"${altAttr}${seamlessAttr} `
       + `style="${imageStyle}">`;
     finalContent = finalContent.replace(image.placeholder, imgTag);
   }
@@ -246,7 +254,8 @@ Options:
   --mac-code-block        Show Mac-style code block header
   --no-mac-code-block     Hide Mac-style code block header
   --line-number           Show line numbers in code blocks
-  --cite                  Convert ordinary external links to bottom citations. Default: off
+  --cite                  Convert ordinary external links to bottom citations. Default: off (aligned with baoyu-post-to-wechat)
+  --no-cite               Keep ordinary external links inline (default)
   --count                 Show reading time / word count
   --legend <value>        Image caption: title-alt, alt-title, title, alt, none
   --keep-title            Keep the first heading in content. Default: false (removed)
@@ -427,6 +436,25 @@ function extractQihangThemeArgs(argv: string[]): {
   return { renderArgs, layoutTheme, layoutModule };
 }
 
+function extractCiteArgs(argv: string[]): { renderArgs: string[]; explicitCite?: boolean } {
+  let explicitCite: boolean | undefined;
+  const renderArgs: string[] = [];
+
+  for (const arg of argv) {
+    if (arg === "--cite") {
+      explicitCite = true;
+      continue;
+    }
+    if (arg === "--no-cite") {
+      explicitCite = false;
+      continue;
+    }
+    renderArgs.push(arg);
+  }
+
+  return { renderArgs, explicitCite };
+}
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
@@ -435,13 +463,17 @@ async function main(): Promise<void> {
 
   const { renderArgs: afterTitle, title } = extractTitleArg(args);
   const { renderArgs: afterMermaid, mermaid } = extractMermaidArgs(afterTitle);
-  const { renderArgs, layoutTheme, layoutModule } = extractQihangThemeArgs(afterMermaid);
+  const { renderArgs: afterCite, explicitCite } = extractCiteArgs(afterMermaid);
+  const { renderArgs, layoutTheme, layoutModule } = extractQihangThemeArgs(afterCite);
   const options = parseArgs(renderArgs);
   if (!options) {
     printUsage(1);
   }
   if (layoutTheme) {
     options.theme = layoutTheme;
+  }
+  if (explicitCite !== undefined) {
+    options.citeStatus = explicitCite;
   }
 
   const markdownPath = path.resolve(process.cwd(), options.inputPath);

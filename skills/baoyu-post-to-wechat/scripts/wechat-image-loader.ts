@@ -41,14 +41,24 @@ export async function loadUploadAsset(
     }
     fileBuffer = Buffer.from(buffer);
     fileSize = buffer.byteLength;
-    const urlPath = imagePath.split("?")[0]!;
+    const urlPath = imagePath.split(/[?#]/)[0]!;
     filename = path.basename(urlPath) || "image.jpg";
     fileExt = path.extname(filename).toLowerCase();
     contentType = response.headers.get("content-type") || "image/jpeg";
   } else {
-    const resolvedPath = path.isAbsolute(imagePath)
+    let resolvedPath = path.isAbsolute(imagePath)
       ? imagePath
       : path.resolve(baseDir || process.cwd(), imagePath);
+
+    if (!fs.existsSync(resolvedPath) && /[?#]/.test(imagePath)) {
+      const strippedPath = imagePath.split(/[?#]/)[0]!;
+      const strippedResolved = path.isAbsolute(strippedPath)
+        ? strippedPath
+        : path.resolve(baseDir || process.cwd(), strippedPath);
+      if (fs.existsSync(strippedResolved)) {
+        resolvedPath = strippedResolved;
+      }
+    }
 
     if (!fs.existsSync(resolvedPath)) {
       throw new Error(`Image not found: ${resolvedPath}`);

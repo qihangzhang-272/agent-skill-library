@@ -128,6 +128,7 @@ test("CLI renders the shared qihang editorial theme with minimalist trio and sea
   const root = await makeTempDir("qihang-wechat-layout-preview-");
   const markdownPath = path.join(root, "article.md");
   await fs.writeFile(path.join(root, "opening-banner.gif"), "GIF89a", "utf-8");
+  await fs.writeFile(path.join(root, "body-demo.GIF"), "GIF89a", "utf-8");
   await fs.writeFile(path.join(root, "figure.png"), "image", "utf-8");
   await fs.writeFile(
     markdownPath,
@@ -156,6 +157,8 @@ test("CLI renders the shared qihang editorial theme with minimalist trio and sea
       "| 元素 | 作用 |",
       "| --- | --- |",
       "| 标题 | 建立层级 |",
+      "",
+      "![正文演示动图](body-demo.GIF)",
       "",
       "![配图](figure.png)",
     ].join("\n"),
@@ -196,7 +199,41 @@ test("CLI renders the shared qihang editorial theme with minimalist trio and sea
   assert.match(html, /<table[^>]*style="[^"]*border-top: 2px solid #2447D8/);
   assert.match(html, /<ul[^>]*style="[^"]*list-style: none/);
   assert.match(html, /<img src="opening-banner\.gif"[^>]*data-qihang-image="seamless"[^>]*border: none; border-radius: 0/);
+  const bodyGifTag = html.match(/<img src="body-demo\.GIF"[^>]*>/)?.[0] || "";
+  assert.doesNotMatch(bodyGifTag, /data-qihang-image="seamless"/);
+  assert.match(bodyGifTag, /border: 1px solid #D9E0EA/i);
+  assert.match(bodyGifTag, /border-radius: 12px/);
   assert.match(html, /<img src="figure\.png"[^>]*border-radius: 12px/);
+});
+
+test("CLI defaults citeStatus to false and supports symmetric --cite / --no-cite flags", async () => {
+  const root = await makeTempDir("baoyu-markdown-to-html-cite-");
+  const mdDefault = path.join(root, "default.md");
+  const mdNoCite = path.join(root, "no-cite.md");
+  const mdCite = path.join(root, "cite.md");
+  const sample = "# 标题\n\n参考 [示例来源](https://example.com/report) 获取详情。\n";
+  await fs.writeFile(mdDefault, sample, "utf-8");
+  await fs.writeFile(mdNoCite, sample, "utf-8");
+  await fs.writeFile(mdCite, sample, "utf-8");
+
+  const defOut = JSON.parse(
+    (await execFileAsync(process.execPath, [SCRIPT_PATH, mdDefault, "--theme", "qihang-editorial"], { cwd: SCRIPT_DIR })).stdout.trim(),
+  ) as { htmlPath: string };
+  const defHtml = await fs.readFile(defOut.htmlPath, "utf-8");
+  assert.doesNotMatch(defHtml, /<sup>\[1\]<\/sup>/);
+
+  const noCiteOut = JSON.parse(
+    (await execFileAsync(process.execPath, [SCRIPT_PATH, mdNoCite, "--theme", "qihang-editorial", "--no-cite"], { cwd: SCRIPT_DIR })).stdout.trim(),
+  ) as { htmlPath: string };
+  const noCiteHtml = await fs.readFile(noCiteOut.htmlPath, "utf-8");
+  assert.doesNotMatch(noCiteHtml, /<sup>\[1\]<\/sup>/);
+
+  const citeOut = JSON.parse(
+    (await execFileAsync(process.execPath, [SCRIPT_PATH, mdCite, "--theme", "qihang-editorial", "--cite"], { cwd: SCRIPT_DIR })).stdout.trim(),
+  ) as { htmlPath: string };
+  const citeHtml = await fs.readFile(citeOut.htmlPath, "utf-8");
+  assert.match(citeHtml, /<sup>\[1\]<\/sup>/);
+  assert.match(citeHtml, /https:\/\/example\.com\/report/);
 });
 
 test("CLI reports clear error when --layout-module points to missing qihang-wechat-layout", async () => {

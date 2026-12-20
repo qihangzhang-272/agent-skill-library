@@ -55,6 +55,57 @@ export interface ImageInfo {
   alt?: string;
 }
 
+export interface ImageUploadFailure {
+  source: string;
+  placeholder?: string;
+  reason: string;
+}
+
+export const MANAGED_IMAGE_PLACEHOLDER_REGEX = /(?<![A-Za-z0-9_])WECHATIMGPH_\d+(?!\d)/g;
+
+export function findRemainingImagePlaceholders(html: string): string[] {
+  const matches = html.match(MANAGED_IMAGE_PLACEHOLDER_REGEX) ?? [];
+  return [...new Set(matches)];
+}
+
+export class WechatImageUploadError extends Error {
+  readonly failures: ImageUploadFailure[];
+  readonly remainingPlaceholders: string[];
+
+  constructor(
+    failures: ImageUploadFailure[],
+    remainingPlaceholders: string[] = [],
+  ) {
+    const parts: string[] = [];
+    if (failures.length > 0) {
+      const details = failures
+        .map((failure) => {
+          const prefix = failure.placeholder
+            ? `${failure.placeholder} (${failure.source})`
+            : failure.source;
+          return `${prefix}: ${failure.reason}`;
+        })
+        .join("; ");
+      parts.push(`Failed to upload ${failures.length} body image(s): ${details}`);
+    }
+    if (remainingPlaceholders.length > 0) {
+      parts.push(`Unresolved image placeholder(s) remain in HTML: ${remainingPlaceholders.join(", ")}`);
+    }
+    super(parts.join(" | ") || "Body image upload verification failed");
+    this.name = "WechatImageUploadError";
+    this.failures = failures;
+    this.remainingPlaceholders = remainingPlaceholders;
+  }
+}
+
+function escapeHtmlAttribute(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
 interface MarkdownRenderResult {
   title: string;
   author: string;
@@ -278,6 +329,10 @@ export async function uploadImagesInHtml(
   const matches = [...html.matchAll(imgRegex)];
 
   if (matches.length === 0 && contentImages.length === 0) {
+    const remaining = findRemainingImagePlaceholders(html);
+    if (remaining.length > 0) {
+      throw new WechatImageUploadError([], remaining);
+    }
     return { html, firstCoverMediaId: "", imageMediaIds: [] };
   }
 
@@ -289,6 +344,7 @@ export async function uploadImagesInHtml(
   let updatedHtml = html;
   const imageMediaIds: string[] = [];
   const uploadedBySource = new Map<string, UploadResponse>();
+  const failures: ImageUploadFailure[] = [];
 
   const collectMaterialIfNeeded = async (imagePath: string, resp: UploadResponse): Promise<void> => {
     const shouldUploadMaterial = articleType === "newspic" || (collectNewsCoverFallback && !firstCoverMediaId);
@@ -334,12 +390,17 @@ export async function uploadImagesInHtml(
         resp = await uploadImage(imagePath, accessToken, baseDir, "body", client);
         uploadedBySource.set(imagePath, resp);
       }
+      if (!resp.url) {
+        throw new Error(`Upload succeeded without returning an image URL for ${imagePath}`);
+      }
       const newTag = fullTag
-        .replace(/\ssrc=["'][^"']+["']/, ` src="${resp.url}"`)
+        .replace(/\ssrc=["'][^"']+["']/, ` src="${escapeHtmlAttribute(resp.url)}"`)
         .replace(/\sdata-local-path=["'][^"']+["']/, "");
       updatedHtml = updatedHtml.replace(fullTag, newTag);
       await collectMaterialIfNeeded(imagePath, resp);
     } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      failures.push({ source: imagePath, reason });
       console.error(`[wechat-api] Failed to upload ${imagePath}:`, err);
     }
   }
@@ -348,6 +409,7 @@ export async function uploadImagesInHtml(
     if (!updatedHtml.includes(image.placeholder)) continue;
 
     const imagePath = image.localPath || image.originalPath;
+    const sourceLabel = image.originalPath || imagePath;
     console.error(`[wechat-api] Uploading body image: ${imagePath}`);
 
     try {
@@ -356,29 +418,51 @@ export async function uploadImagesInHtml(
         resp = await uploadImage(imagePath, accessToken, baseDir, "body", client);
         uploadedBySource.set(imagePath, resp);
       }
+      if (!resp.url) {
+        throw new Error(`Upload succeeded without returning an image URL for ${sourceLabel}`);
+      }
 
-      const imageOpts = { src: imagePath, alt: image.alt };
+      const imageOpts = { src: image.originalPath || imagePath, alt: image.alt };
       const isSeamless = layoutModule?.isSeamlessQihangImage?.(imageOpts) ?? false;
       const imageStyle = layoutModule
         ? layoutModule.qihangImageStyle(imageOpts)
         : "display: block; width: 100%; margin: 1.5em auto;";
+      const altAttr = image.alt !== undefined
+        ? ` alt="${escapeHtmlAttribute(image.alt)}"`
+        : "";
       const seamlessAttr = isSeamless ? ' data-qihang-image="seamless"' : "";
-      const replacementTag = `<img src="${resp.url}"${seamlessAttr} style="${imageStyle}">`;
+      const replacementTag = `<img src="${escapeHtmlAttribute(resp.url)}"${altAttr}${seamlessAttr} style="${imageStyle}">`;
       updatedHtml = replaceAllPlaceholders(updatedHtml, image.placeholder, replacementTag);
       await collectMaterialIfNeeded(imagePath, resp);
     } catch (err) {
-      console.error(`[wechat-api] Failed to upload placeholder ${image.placeholder}:`, err);
+      const reason = err instanceof Error ? err.message : String(err);
+      failures.push({
+        source: sourceLabel,
+        placeholder: image.placeholder,
+        reason,
+      });
+      console.error(`[wechat-api] Failed to upload placeholder ${image.placeholder} (${sourceLabel}):`, err);
     }
+  }
+
+  const remainingPlaceholders = findRemainingImagePlaceholders(updatedHtml);
+  if (failures.length > 0 || remainingPlaceholders.length > 0) {
+    throw new WechatImageUploadError(failures, remainingPlaceholders);
   }
 
   return { html: updatedHtml, firstCoverMediaId, imageMediaIds };
 }
 
-async function publishToDraft(
+export async function publishToDraft(
   options: ArticleOptions,
   accessToken: string,
   client: WechatClient = wechatHttp,
 ): Promise<PublishResponse> {
+  const remainingPlaceholders = findRemainingImagePlaceholders(options.content);
+  if (remainingPlaceholders.length > 0) {
+    throw new WechatImageUploadError([], remainingPlaceholders);
+  }
+
   const url = `${DRAFT_URL}?access_token=${accessToken}`;
 
   let article: Record<string, unknown>;
@@ -460,7 +544,7 @@ function renderMarkdownWithPlaceholders(
   markdownPath: string,
   theme: string = "default",
   color?: string,
-  citeStatus: boolean = true,
+  citeStatus: boolean = false,
   title?: string,
   layoutModule?: string,
 ): MarkdownRenderResult {
@@ -478,7 +562,7 @@ function renderMarkdownWithPlaceholders(
   if (theme) args.push("--theme", theme);
   if (color) args.push("--color", color);
   if (layoutModule) args.push("--layout-module", layoutModule);
-  if (!citeStatus) args.push("--no-cite");
+  args.push(citeStatus ? "--cite" : "--no-cite");
 
   console.error(`[wechat-api] Rendering markdown with placeholders via md-to-wechat: ${theme}${color ? `, color: ${color}` : ""}, citeStatus: ${citeStatus}`);
   const result = spawnSync(command, args, {
@@ -530,7 +614,8 @@ Options:
   --color <name|hex>  Primary color (blue, green, vermilion, etc. or hex)
   --cover <path>      Cover image path (local or URL)
   --account <alias>   Select account by alias (for multi-account setups)
-  --no-cite           Disable bottom citations for ordinary external links in markdown mode
+  --cite              Convert ordinary external links to bottom citations in markdown mode. Default: off (aligned with baoyu-markdown-to-html)
+  --no-cite           Keep ordinary external links inline in markdown mode (default)
   --dry-run           Parse and render only, don't publish
   --remote            Route WeChat API calls via SSH SOCKS5 tunnel to a whitelisted server
   --remote-host <h>   Remote server host (implies --remote)
@@ -610,7 +695,7 @@ function parseArgs(argv: string[]): CliArgs {
     isHtml: false,
     articleType: "news",
     theme: "default",
-    citeStatus: true,
+    citeStatus: false,
     dryRun: false,
     remote: false,
   };

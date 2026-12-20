@@ -55,8 +55,9 @@ export async function convertMarkdown(
 ): Promise<ParsedResult> {
   const baseDir = path.dirname(markdownPath);
   const content = fs.readFileSync(markdownPath, "utf-8");
-  const citeStatus = options?.citeStatus ?? true;
-  const requestedTheme = options?.theme ?? loadExtendConfig().default_theme;
+  const extendConfig = loadExtendConfig();
+  const citeStatus = options?.citeStatus ?? extendConfig.cite ?? false;
+  const requestedTheme = options?.theme ?? extendConfig.default_theme;
   const primaryColor = resolveColorToken(options?.color);
 
   const { frontmatter, body } = parseFrontmatter(content);
@@ -145,7 +146,8 @@ Options:
   --theme <name>          Theme name (default, grace, simple, modern, ${QIHANG_THEME})
   --layout-module <path>  Optional explicit path to qihang-layout.ts (overrides ASL_WECHAT_LAYOUT_ENTRY)
   --color <name|hex>  Primary color (blue, green, vermilion, etc. or hex)
-  --no-cite           Disable bottom citations for ordinary external links
+  --cite              Convert ordinary external links to bottom citations. Default: off (aligned with baoyu-markdown-to-html)
+  --no-cite           Keep ordinary external links inline (default)
   --help              Show this help
 
 Output JSON format:
@@ -181,7 +183,7 @@ async function main(): Promise<void> {
   let theme: string | undefined;
   let color: string | undefined;
   let layoutModule: string | undefined;
-  let citeStatus = true;
+  let citeStatus: boolean | undefined;
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i]!;

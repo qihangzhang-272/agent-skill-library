@@ -4,6 +4,12 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import {
+  assertCdpImageIntegrity,
+  findRemainingManagedPlaceholders,
+  WechatCdpImageError,
+} from "./wechat-article.ts";
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const articleScript = fs.readFileSync(path.join(__dirname, "wechat-article.ts"), "utf8");
@@ -55,4 +61,32 @@ test("browser article waits for a saved draft appmsgid before reporting success"
   assert.match(articleScript, /waitForDraftSaved/);
   assert.match(articleScript, /appmsgid/);
   assert.doesNotMatch(articleScript, /Waiting for save confirmation/);
+});
+
+test("browser article blocks draft save when placeholders are missing or image insertion fails", () => {
+  const integrityCheckIndex = articleScript.indexOf("assertCdpImageIntegrity(imageFailures, remainingPlaceholders)");
+  const submitClickIndex = articleScript.indexOf("document.querySelector('#js_submit button').click()");
+  assert.notEqual(integrityCheckIndex, -1);
+  assert.notEqual(submitClickIndex, -1);
+  assert.ok(integrityCheckIndex < submitClickIndex);
+
+  assert.deepEqual(
+    findRemainingManagedPlaceholders("正文 WECHATIMGPH_1 与 WECHATIMGPH_2"),
+    ["WECHATIMGPH_1", "WECHATIMGPH_2"],
+  );
+
+  assert.throws(
+    () =>
+      assertCdpImageIntegrity(
+        [{ placeholder: "WECHATIMGPH_1", source: "demo.gif", reason: "placeholder not found in editor" }],
+        ["WECHATIMGPH_1"],
+      ),
+    (err: unknown) => {
+      assert.ok(err instanceof WechatCdpImageError);
+      assert.match(err.message, /WECHATIMGPH_1/);
+      assert.match(err.message, /demo\.gif/);
+      assert.deepEqual(err.remainingPlaceholders, ["WECHATIMGPH_1"]);
+      return true;
+    },
+  );
 });

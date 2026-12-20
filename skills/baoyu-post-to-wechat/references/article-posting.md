@@ -11,8 +11,8 @@ ${BUN_X} ./scripts/wechat-article.ts --markdown article.md
 # With theme
 ${BUN_X} ./scripts/wechat-article.ts --markdown article.md --theme grace
 
-# Disable bottom citations for ordinary external links
-${BUN_X} ./scripts/wechat-article.ts --markdown article.md --no-cite
+# Enable bottom citations for ordinary external links
+${BUN_X} ./scripts/wechat-article.ts --markdown article.md --cite
 
 # With explicit options
 ${BUN_X} ./scripts/wechat-article.ts --markdown article.md --author "作者名" --summary "摘要"
@@ -24,7 +24,8 @@ ${BUN_X} ./scripts/wechat-article.ts --markdown article.md --author "作者名" 
 |-----------|-------------|
 | `--markdown <path>` | Markdown file to convert and post |
 | `--theme <name>` | Theme: default, grace, simple, modern, qihang-editorial |
-| `--no-cite` | Keep ordinary external links inline instead of converting them to bottom citations |
+| `--cite` | Convert ordinary external links to bottom citations (default: off, aligned with `baoyu-markdown-to-html`) |
+| `--no-cite` | Keep ordinary external links inline (default) |
 | `--title <text>` | Override title (auto-extracted from markdown) |
 | `--author <name>` | Author name |
 | `--summary <text>` | Article summary |
@@ -55,7 +56,7 @@ Regular paragraph with **bold** and *italic*.
 [Link text](https://example.com)
 ```
 
-Markdown mode converts ordinary external links into bottom citations by default for WeChat-friendly output. Use `--no-cite` to disable that behavior.
+Markdown mode keeps ordinary external links inline by default (aligned with `baoyu-markdown-to-html`). Use `--cite` to convert them into bottom citations, or `--no-cite` to enforce inline links.
 
 ## Image Handling
 

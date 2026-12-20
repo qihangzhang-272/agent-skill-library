@@ -8,6 +8,7 @@ import {
   QIHANG_BASE_THEME,
   qihangImageStyle,
   renderQihangHtml,
+  wrapBracketEmphasisSpans,
 } from "./qihang-layout.ts";
 
 test("personal style catalog contains only production minimalist component choices", () => {
@@ -80,25 +81,76 @@ test("minimalist emphasis trio renders inline without pale-blue highlight blocks
   assert.match(words, /保留可能，不把猜测改成事实。/);
 });
 
-test("seamless opening GIF and explicit seamless images omit border and radius on white canvas", async () => {
-  assert.equal(isSeamlessQihangImage({ src: "opening-banner.gif" }), true);
-  assert.equal(isSeamlessQihangImage({ src: "banner.png", alt: "开篇签条" }), true);
-  assert.equal(isSeamlessQihangImage({ src: "diagram.png", seamless: true }), true);
+test("bracket emphasis handles nested span elements without closing early and leaves ordinary brackets untouched", async () => {
+  const direct = wrapBracketEmphasisSpans(
+    '<p><span data-qihang-emphasis="bracket"><span>nested</span> trailing</span> and <span data-qihang-emphasis="bracket">A <span>B <span>C</span> D</span> E</span></p>',
+    "[",
+    "]",
+  );
+  assert.equal(
+    direct.replace(/<[^>]+>/g, ""),
+    "[nested trailing] and [A B C D E]",
+  );
+
+  const rendered = await renderMarkdownDocument([
+    "# 嵌套方括号测试",
+    "",
+    '结论：<span data-qihang-emphasis="bracket"><span>nested</span> trailing</span>。',
+    "",
+    "普通对照：[官网链接](https://example.com)、数组索引 `a[0]`、脚注标记[^1]、普通中文【括号】和 ~~删除线~~。",
+    "",
+    '行内代码：`<span data-qihang-emphasis="bracket">code</span>`。',
+    "",
+    "[^1]: 脚注说明。",
+  ].join("\n"), { keepTitle: true, theme: QIHANG_BASE_THEME });
+
+  const html = await renderQihangHtml(rendered);
+  const plain = html.replace(/<[^>]+>/g, "");
+
+  assert.match(plain, /结论：\[nested trailing\]。/);
+  assert.doesNotMatch(plain, /\[nested\] trailing/);
+  // Only one bracket-open / bracket-close pair should be generated (not for links, footnotes, array index, or code)
+  const openMarkers = html.match(/data-qihang-marker="bracket-open"/g) ?? [];
+  const closeMarkers = html.match(/data-qihang-marker="bracket-close"/g) ?? [];
+  assert.equal(openMarkers.length, 1);
+  assert.equal(closeMarkers.length, 1);
+  assert.match(html, /<a\b[^>]*href="https:\/\/example\.com"/);
+  assert.match(html, /a\[0\]/);
+  assert.match(html, /<del\b[^>]*>删除线<\/del>/);
+});
+
+test("ordinary body GIF keeps standard frame while explicit seamless/banner GIF omits border and radius", async () => {
+  // Ordinary body GIFs without explicit seamless marker must NOT become seamless
+  assert.equal(isSeamlessQihangImage({ src: "demo.gif" }), false);
+  assert.equal(isSeamlessQihangImage({ src: "DEMO.GIF", alt: "功能操作录屏" }), false);
+  assert.equal(isSeamlessQihangImage({ src: "https://example.com/demo.gif?v=2", alt: "界面演示" }), false);
   assert.equal(isSeamlessQihangImage({ src: "screenshot.png", alt: "产品界面截图" }), false);
 
-  const seamlessStyle = qihangImageStyle({ src: "opening-banner.gif" });
+  // Explicit seamless annotations must become seamless
+  assert.equal(isSeamlessQihangImage({ src: "opening-banner.gif", alt: "开篇签条" }), true);
+  assert.equal(isSeamlessQihangImage({ src: "opening-banner.gif", alt: "[seamless] 品牌横幅" }), true);
+  assert.equal(isSeamlessQihangImage({ src: "opening-banner.gif#seamless" }), true);
+  assert.equal(isSeamlessQihangImage({ src: "opening-banner.gif", title: "开篇签条" }), true);
+  assert.equal(isSeamlessQihangImage({ src: "banner.png", alt: "开篇签条" }), true);
+  assert.equal(isSeamlessQihangImage({ src: "diagram.png", seamless: true }), true);
+
+  const regularGifStyle = qihangImageStyle({ src: "demo.GIF", alt: "界面演示动图" });
+  assert.match(regularGifStyle, /border:\s*1px solid #D9E0EA/i);
+  assert.match(regularGifStyle, /border-radius:\s*12px/);
+
+  const seamlessStyle = qihangImageStyle({ src: "opening-banner.gif#seamless" });
   assert.match(seamlessStyle, /border:\s*none/);
   assert.match(seamlessStyle, /border-radius:\s*0/);
   assert.match(seamlessStyle, /background:\s*#FFFFFF/i);
-
-  const regularStyle = qihangImageStyle({ src: "screenshot.png", alt: "产品界面截图" });
-  assert.match(regularStyle, /border:\s*1px solid #D9E0EA/i);
-  assert.match(regularStyle, /border-radius:\s*12px/);
 
   const rendered = await renderMarkdownDocument([
     "# 标题",
     "",
     '<img src="opening-banner.gif" alt="开篇签条">',
+    "",
+    '<img src="hash-banner.gif#seamless" alt="品牌条">',
+    "",
+    '<img src="body-demo.GIF" alt="正文演示动图">',
     "",
     '<img src="custom-divider.png" data-seamless="true" alt="无缝图">',
     "",
@@ -106,14 +158,23 @@ test("seamless opening GIF and explicit seamless images omit border and radius o
   ].join("\n"), { keepTitle: true, theme: QIHANG_BASE_THEME });
 
   const html = await renderQihangHtml(rendered);
-  const gifTag = html.match(/<img\b[^>]*src="opening-banner\.gif"[^>]*>/)?.[0] || "";
+  const bannerGifTag = html.match(/<img\b[^>]*src="opening-banner\.gif"[^>]*>/)?.[0] || "";
+  const hashGifTag = html.match(/<img\b[^>]*src="hash-banner\.gif#seamless"[^>]*>/)?.[0] || "";
+  const bodyDemoGifTag = html.match(/<img\b[^>]*src="body-demo\.GIF"[^>]*>/)?.[0] || "";
   const seamlessPngTag = html.match(/<img\b[^>]*src="custom-divider\.png"[^>]*>/)?.[0] || "";
   const regularPngTag = html.match(/<img\b[^>]*src="screenshot\.png"[^>]*>/)?.[0] || "";
 
-  assert.match(gifTag, /data-qihang-image="seamless"/);
-  assert.match(gifTag, /border:\s*none/);
-  assert.match(gifTag, /border-radius:\s*0/);
-  assert.match(gifTag, /background:\s*#FFFFFF/i);
+  assert.match(bannerGifTag, /data-qihang-image="seamless"/);
+  assert.match(bannerGifTag, /border:\s*none/);
+  assert.match(bannerGifTag, /border-radius:\s*0/);
+  assert.match(bannerGifTag, /background:\s*#FFFFFF/i);
+
+  assert.match(hashGifTag, /data-qihang-image="seamless"/);
+  assert.match(hashGifTag, /border:\s*none/);
+
+  assert.doesNotMatch(bodyDemoGifTag, /data-qihang-image="seamless"/);
+  assert.match(bodyDemoGifTag, /border:\s*1px solid #D9E0EA/i);
+  assert.match(bodyDemoGifTag, /border-radius:\s*12px/);
 
   assert.match(seamlessPngTag, /data-qihang-image="seamless"/);
   assert.match(seamlessPngTag, /border:\s*none/);

@@ -132,15 +132,95 @@ export interface QihangImageStyleOptions {
   seamless?: boolean;
   src?: string;
   alt?: string;
+  title?: string;
 }
+
+const SEAMLESS_TEXT_MARKER_REGEX = /\[seamless\]|\bseamless\b|开篇签条|品牌签条|无缝|签条/i;
+const SEAMLESS_HASH_REGEX = /(?:^|[&,])(?:qihang-)?seamless(?:$|[&,=])/i;
 
 export function isSeamlessQihangImage(options?: QihangImageStyleOptions): boolean {
   if (!options) return false;
   if (options.seamless) return true;
-  const src = (options.src ?? "").split(/[?#]/)[0]?.trim().toLowerCase() ?? "";
-  if (src.endsWith(".gif")) return true;
-  const alt = (options.alt ?? "").trim().toLowerCase();
-  return /\bseamless\b|无缝|签条/.test(alt);
+  const rawSrc = (options.src ?? "").trim();
+  const hashIndex = rawSrc.indexOf("#");
+  if (hashIndex >= 0) {
+    const fragment = rawSrc.slice(hashIndex + 1).trim();
+    if (SEAMLESS_HASH_REGEX.test(fragment)) return true;
+  }
+  const alt = (options.alt ?? "").trim();
+  if (alt && SEAMLESS_TEXT_MARKER_REGEX.test(alt)) return true;
+  const title = (options.title ?? "").trim();
+  if (title && SEAMLESS_TEXT_MARKER_REGEX.test(title)) return true;
+  return false;
+}
+
+export function wrapBracketEmphasisSpans(
+  html: string,
+  bracketOpen: string,
+  bracketClose: string,
+): string {
+  const openBracketRegex = /<span\b[^>]*\bdata-qihang-emphasis=["']bracket["'][^>]*>/gi;
+  const spanTagRegex = /<\/?span\b[^>]*>/gi;
+  let result = "";
+  let cursor = 0;
+
+  while (cursor < html.length) {
+    openBracketRegex.lastIndex = cursor;
+    const openMatch = openBracketRegex.exec(html);
+    if (!openMatch) {
+      result += html.slice(cursor);
+      break;
+    }
+
+    const openingStart = openMatch.index;
+    const openingTag = openMatch[0];
+    const bodyStart = openingStart + openingTag.length;
+
+    if (/\/>$/.test(openingTag)) {
+      result += html.slice(cursor, bodyStart);
+      cursor = bodyStart;
+      continue;
+    }
+
+    spanTagRegex.lastIndex = bodyStart;
+    let depth = 1;
+    let closingStart = -1;
+    let closingTag = "";
+
+    while (depth > 0) {
+      const tagMatch = spanTagRegex.exec(html);
+      if (!tagMatch) break;
+      const tag = tagMatch[0];
+      if (tag.startsWith("</")) {
+        depth -= 1;
+        if (depth === 0) {
+          closingStart = tagMatch.index;
+          closingTag = tag;
+        }
+      } else if (!/\/>$/.test(tag)) {
+        depth += 1;
+      }
+    }
+
+    if (closingStart === -1) {
+      result += html.slice(cursor, bodyStart);
+      cursor = bodyStart;
+      continue;
+    }
+
+    const body = html.slice(bodyStart, closingStart);
+    result += html.slice(cursor, openingStart);
+
+    if (body.includes('data-qihang-marker="bracket-open"')) {
+      result += `${openingTag}${body}${closingTag}`;
+    } else {
+      result += `${openingTag}<span data-qihang-marker="bracket-open">${bracketOpen}</span>${body}<span data-qihang-marker="bracket-close">${bracketClose}</span>${closingTag}`;
+    }
+
+    cursor = closingStart + closingTag.length;
+  }
+
+  return result;
 }
 
 function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog): string {
@@ -159,27 +239,21 @@ function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog):
     h2Index += 1;
     return `${opening}<span data-qihang-marker="h2">${String(h2Index).padStart(2, "0")}</span>`;
   });
-  marked = marked.replace(
-    /(<span\b[^>]*\bdata-qihang-emphasis=["']bracket["'][^>]*>)([\s\S]*?)(<\/span>)/gi,
-    (_match, opening: string, body: string, closing: string) => {
-      if (body.includes('data-qihang-marker="bracket-open"')) {
-        return `${opening}${body}${closing}`;
-      }
-      return `${opening}<span data-qihang-marker="bracket-open">${bracketOpen}</span>${body}<span data-qihang-marker="bracket-close">${bracketClose}</span>${closing}`;
-    },
-  );
+  marked = wrapBracketEmphasisSpans(marked, bracketOpen, bracketClose);
   marked = marked.replace(/<img\b([^>]*)>/gi, (fullTag: string, attrs: string) => {
     if (/\bdata-qihang-image=["']seamless["']/i.test(attrs)) {
       return fullTag;
     }
     const srcMatch = attrs.match(/\bsrc=["']([^"']+)["']/i);
     const altMatch = attrs.match(/\balt=["']([^"']*)["']/i);
+    const titleMatch = attrs.match(/\btitle=["']([^"']*)["']/i);
     const hasSeamlessAttr = /\bdata-seamless(?:\s*=\s*["']?(?:true|1|yes|seamless)["']?)?(?=\s|\/?>|$)/i.test(attrs);
     if (
       isSeamlessQihangImage({
         seamless: hasSeamlessAttr,
         src: srcMatch?.[1],
         alt: altMatch?.[1],
+        title: titleMatch?.[1],
       })
     ) {
       return `<img${attrs} data-qihang-image="seamless">`;

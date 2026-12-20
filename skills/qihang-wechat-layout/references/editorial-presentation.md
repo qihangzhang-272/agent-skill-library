@@ -16,7 +16,7 @@ AI 通读定稿后，主动选出关键判断、关键对象和需要停顿的�
 | 波浪下划线 | 想让读者多看一眼的关键词或短语 | `<span data-qihang-emphasis="wave">这些选择背后的理由</span>` |
 | 钴蓝方括号 | 段落中需要明确框出的核心概念、术语或短标签 | `<span data-qihang-emphasis="bracket">先找材料，读原始资料</span>` |
 | 虚线分隔 | 论述转折或较大段落间的阅读停顿 | 单独一行 `---` |
-| 无缝融页图片 | 开篇品牌签条 `.gif` 或纯白背景无缝插图 | `![开篇签条](opening-banner.gif)` 或 `<img src="..." data-seamless="true">` |
+| 无缝融页图片 | 显式标注的开篇品牌签条 `.gif` 或纯白背景无缝插图（普通正文演示 `.gif` 保持常规带框与完整动效，不按后缀一刀切去框） | `![开篇签条](opening-banner.gif)`、`![[seamless] 品牌条](banner.gif)`、`![](opening-banner.gif#seamless)` 或 `<img src="..." data-seamless="true">` |
 
 `scripts/qihang-layout.ts` 从 `assets/qihang-style-catalog.json` 读取这些样式并编译成内联 CSS。不要在同一短语上堆叠全部样式，也不要再使用大片淡蓝高亮块。较长解释保留为可编辑 HTML 正文；图片中的必要标题、对白、标签与真实证据由视觉技能负责，不能用长文字图片重复正文。引用只采用原稿确有的引语或原句，不为展示组件补一条金句。
 

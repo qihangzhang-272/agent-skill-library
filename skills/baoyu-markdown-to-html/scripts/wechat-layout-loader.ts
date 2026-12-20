@@ -11,6 +11,7 @@ export interface QihangImageStyleOptions {
   seamless?: boolean;
   src?: string;
   alt?: string;
+  title?: string;
 }
 
 export interface WechatLayoutModule {

@@ -13,7 +13,7 @@ metadata:
 
 # Image Compressor
 
-Compresses static images using best available tool (sips → cwebp → ImageMagick → Sharp). Animated `.gif` files are skipped by default and preserved untouched so multi-frame animation is never flattened.
+Compresses static images using best available tool (sips → cwebp → verified ImageMagick `magick`/`convert` → Sharp). Animated `.gif` files are never re-encoded: in-place runs leave them untouched, and runs with an explicit `--output` file or directory copy them byte-for-byte.
 
 ## Script Directory
 

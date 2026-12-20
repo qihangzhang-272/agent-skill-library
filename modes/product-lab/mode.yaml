@@ -10,6 +10,7 @@ spec:
     - ai-product-analyzer
     - baoyu-diagram
     - baoyu-infographic
+    - baoyu-image-gen
   architecture:
     nodes:
       - skill: agent-reach
@@ -20,25 +21,51 @@ spec:
         note: "保存已有链接、内容与来源，方便后续复用。"
       - skill: topic-research-deposition
         title: "主题研究与材料沉淀"
-        note: "围绕主题补材料，整理证据、线索和仍需核查的问题。"
+        note: "围绕产品问题补材料、沉淀原始证据与待核缺口（在 product-lab 中只运行通用/产品研究核心，不耦合公众号逻辑）。"
       - skill: ai-product-analyzer
         title: "AI 产品拆解"
         note: "从用户问题、产品机制与商业逻辑评估 AI 产品。"
       - skill: baoyu-diagram
         title: "结构图解"
-        note: "把机制、关系与结构画成清晰的图解。"
+        note: "把机制、关系与结构画成清晰的确定性图解。"
       - skill: baoyu-infographic
-        title: "信息图"
-        note: "把比较、摘要与重点信息组织成信息图。"
-    shared: ["agent-reach"]
+        title: "信息图（可选）"
+        note: "按需把比较、摘要与重点信息组织成信息图，依赖 baoyu-image-gen 底座。"
+      - skill: baoyu-image-gen
+        title: "图像生成底座"
+        note: "为信息图等视觉输出提供底层图像生成能力，凭据仅从 .env 读取。"
+    shared:
+      - agent-reach
+      - baoyu-image-gen
     paradigms:
       - id: product-study
         title: "体验与产品判断"
         description: "围绕具体用户问题沉淀体验和外部证据，再拆解机制与产品价值。已有材料直接分析；发现默认上下文或证据缺口时返回主题研究。"
-        skills: ["known-content-archive","topic-research-deposition","ai-product-analyzer"]
-        edges: [{"from":"known-content-archive","to":"topic-research-deposition","label":"已保存的材料"},{"from":"topic-research-deposition","to":"ai-product-analyzer","label":"体验与研究材料"},{"from":"ai-product-analyzer","to":"topic-research-deposition","label":"待补体验或依据"}]
+        skills:
+          - known-content-archive
+          - topic-research-deposition
+          - ai-product-analyzer
+        edges:
+          - from: known-content-archive
+            to: topic-research-deposition
+            label: "已保存的材料"
+          - from: topic-research-deposition
+            to: ai-product-analyzer
+            label: "体验与研究材料"
+          - from: ai-product-analyzer
+            to: topic-research-deposition
+            label: "待补体验或依据"
       - id: product-explain
         title: "把产品逻辑讲清楚"
         description: "从产品判断中选择值得解释的关系。结构图适合机制与边界，信息图适合归纳和比较；两者按读者任务选择，不把每段分析都转成图。"
-        skills: ["ai-product-analyzer","baoyu-diagram","baoyu-infographic"]
-        edges: [{"from":"ai-product-analyzer","to":"baoyu-diagram","label":"机制与关系"},{"from":"ai-product-analyzer","to":"baoyu-infographic","label":"比较与重点"}]
+        skills:
+          - ai-product-analyzer
+          - baoyu-diagram
+          - baoyu-infographic
+        edges:
+          - from: ai-product-analyzer
+            to: baoyu-diagram
+            label: "机制与关系"
+          - from: ai-product-analyzer
+            to: baoyu-infographic
+            label: "比较与重点"

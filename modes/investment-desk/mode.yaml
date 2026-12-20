@@ -5,6 +5,7 @@ metadata:
 spec:
   skills:
   - agent-reach
+  - ai-product-analyzer
   - investment-research
   - investment-ai-product-judgment
   - investment-competitive-landscape
@@ -22,6 +23,9 @@ spec:
     - skill: agent-reach
       title: 网络检索与读取
       note: 从公开网络获取资料，按平台选择读取与查证方式。
+    - skill: ai-product-analyzer
+      title: AI 产品拆解
+      note: 作为 AI 产品投资判断的前置产品拆解底座，核验用户问题、产品机制与真实能力边界。
     - skill: investment-research
       title: 事实研究
       note: 收集可定位来源的公司与产品事实，不代写投资结论。
@@ -66,11 +70,18 @@ spec:
       description: 以投资问题选择研究维度。事实包支持产品、竞争和经济性判断；这些维度可以并行补充。评分用于暴露弱点，缺口返回研究，不因有评分就自动形成投资建议。
       skills:
       - investment-research
+      - ai-product-analyzer
       - investment-ai-product-judgment
       - investment-competitive-landscape
       - investment-unit-economics
       - investment-scorecard
       edges:
+      - from: investment-research
+        to: ai-product-analyzer
+        label: 一手产品与体验事实
+      - from: ai-product-analyzer
+        to: investment-ai-product-judgment
+        label: 产品机制与差异化拆解
       - from: investment-research
         to: investment-ai-product-judgment
         label: 产品事实与缺口

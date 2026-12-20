@@ -30,13 +30,16 @@ AI 先了解你的长期要求和可用技能，再按当前问题读取公司�
 flowchart LR
   skill_agent_reach("网络检索与读取")
   skill_investment_research("事实研究")
+  skill_ai_product_analyzer("AI 产品拆解")
   skill_investment_ai_product_judgment("AI 产品投资判断")
   skill_investment_competitive_landscape("竞争格局")
   skill_investment_unit_economics("单位经济")
   skill_investment_scorecard("投资评分")
   skill_investment_valuation_returns("估值与回报")
   skill_agent_reach -.->|"公开来源"| skill_investment_research
-  skill_investment_research -->|"产品事实"| skill_investment_ai_product_judgment
+  skill_investment_research -->|"一手产品事实"| skill_ai_product_analyzer
+  skill_ai_product_analyzer -->|"产品机制拆解"| skill_investment_ai_product_judgment
+  skill_investment_research -->|"产品事实与缺口"| skill_investment_ai_product_judgment
   skill_investment_research -->|"竞品证据"| skill_investment_competitive_landscape
   skill_investment_research -->|"收入与成本"| skill_investment_unit_economics
   skill_investment_ai_product_judgment -->|"产品判断"| skill_investment_scorecard
@@ -93,31 +96,6 @@ stateDiagram-v2
   skill_investment_ic_memo_writer --> skill_investment_visual_report: 审定叙事
   skill_investment_chart_pack --> skill_investment_visual_report: 证据图表
   skill_investment_visual_report --> [*]: 本次交付完成
-```
-
-## 技能分工
-
-```mermaid
-mindmap
-  root((Investment Desk))
-    研究与判断
-      skill_investment_research(事实研究)
-      skill_investment_ai_product_judgment(AI 产品投资判断)
-      skill_investment_competitive_landscape(竞争格局)
-      skill_investment_scorecard(投资评分)
-    数字与回报
-      skill_investment_unit_economics(单位经济)
-      skill_investment_financial_model_builder(财务模型)
-      skill_investment_valuation_returns(估值与回报)
-    决策与复核
-      skill_investment_dd(尽职调查)
-      skill_investment_ic_memo_writer(投资备忘录)
-      skill_investment_thesis_tracking(论点跟踪)
-    表达
-      skill_investment_chart_pack(投资图表)
-      skill_investment_visual_report(投资视觉报告)
-    按需取资料
-      skill_agent_reach(网络检索与读取)
 ```
 
 ## 通用能力

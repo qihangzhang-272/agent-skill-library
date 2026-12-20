@@ -14,6 +14,8 @@ AI 先了解你的长期要求和可用技能，再按交付需要读取客户�
 
 按你要交付的材料组合技能：公司画像可以单独完成；已有审定模型，可以直接制作估值说明和图表；交易材料再按需要组合其他技能。
 
+**与 `investment-desk` 的共享边界**：两个 Mode 共用 5 项金融底层技能（`investment-financial-model-builder`、`investment-valuation-returns`、`investment-thesis-tracking`、`investment-chart-pack`、`agent-reach`）。本 Mode 聚焦公开市场首次覆盖、投行推介（Pitch Deck）与卖方并购材料，消费已经获准的事实包与模型口径，不重复承接 `investment-desk` 的私募初筛、一票否决尽调与 IC Memo 视觉研报。
+
 ## 开始前需要确认
 
 所有财务数字、交易口径和客户结论必须来自获准材料。缺少模板或审定输入时不伪造可交付状态；外发、交易、付费数据和登录继续要求明确授权。

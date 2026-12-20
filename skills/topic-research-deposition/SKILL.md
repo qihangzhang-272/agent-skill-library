@@ -10,33 +10,35 @@ metadata:
 
 # Topic Research Deposition
 
-This skill collects source material before writing, product analysis, investment review, or general research. It deposits evidence; it does not write the final article, product verdict, or investment memo.
+This skill is a **general-purpose evidence-deposition core** that collects verifiable source material before product analysis, writing, or general research. It deposits raw evidence; it does not write the final article, product verdict, or investment memo.
+
+## Core vs. Mode-Specific Extensions
+
+- **Universal Research Core (`general-research`, `product-research`, `writing-research`)**: Depends only on `agent-reach` (`metadata.asl.requires: [agent-reach]`), stores evidence in a neutral project folder, and makes zero assumptions about WeChat or investment skills being present (safe for `product-lab` and standalone runs).
+- **Optional WeChat Extension (`wechat-writing-research`)**: Activated only when working inside a WeChat content mode (such as `creator-studio`) where `wechat-account-corpus-research` and `public-account-writing-style` are explicitly available. Do not load WeChat-specific references or hand off to WeChat skills outside that context.
 
 ## Core Rule
 
 Default search and access tool: `agent-reach`.
 
-Twitter/X, Reddit, Exa/web, 微信公众号, GitHub, Hacker News, YouTube, podcasts, papers, and other platform searches are treated as agent-reach reach surfaces. Do not turn them into a required sequence. Use direct platform commands only as fallback when agent-reach is unavailable, incomplete, or the user explicitly asks for a direct platform command.
+Twitter/X, Reddit, Exa/web, 微信公众号, GitHub, Hacker News, YouTube, podcasts, papers, and other platform searches are treated as `agent-reach` surfaces. Do not turn them into a required sequence. Use direct platform commands only as fallback when `agent-reach` is unavailable, incomplete, or the user explicitly asks for a direct platform command.
 
-公众号账号级历史、批量 URL 和对标账号语料由 `wechat-account-corpus-research` 负责。用户明确要求这些能力时，先调用该瓦技能，再消费其 manifest；本技能不要平行实现第二套账号抓取。
+When working in a WeChat mode and account-level history or benchmark corpus is requested, let `wechat-account-corpus-research` handle account crawling and consume its manifest rather than rebuilding a parallel crawler here.
 
-`SKILL.md` is the router. Load only the references required by the selected mode. Do not load all WeChat, product, and fallback command references together.
+`SKILL.md` is the router. Load only the references required by the selected mode. Do not load WeChat, product, and fallback command references together.
 
 ## Mode Selection
 
 Choose one mode before creating folders or searching.
 
-| Mode | Use When | Required References |
-| --- | --- | --- |
-| `general-research` | General research, background checks, source collection, concept definition, broad web/social search | `references/agent-reach-search.md`, `references/quality-checklist.md` |
-| `writing-research` | Research for an article that is not necessarily WeChat-specific | `references/agent-reach-search.md`, `references/quality-checklist.md` |
-| `wechat-writing-research` | 公众号选题、第 0 步、需要微信素材、公众号爆款逻辑、图文截图和后续交给 `public-account-writing-style` | `references/wechat-writing-research.md`, `references/wechat-viral-logic.md`, `references/wechat-extraction.md`, `references/quality-checklist.md` |
-| `product-research` | Facts needed before `ai-product-analyzer`: product, company, pricing, customers, competitors, demo, docs, GitHub, traction | `references/product-investment-research.md`, `references/agent-reach-search.md`, `references/quality-checklist.md` |
-| `investment-research` | Facts needed before product-analysis structured output: financing, team, market, OSS metrics, commercial traction, DD evidence | `references/product-investment-research.md`, `references/agent-reach-search.md`, `references/quality-checklist.md` |
+| Mode | Scope | Use When | Required References |
+| --- | --- | --- | --- |
+| `general-research` | Core (mode-agnostic) | General research, background checks, source collection, concept definition, broad web/social search | `references/agent-reach-search.md`, `references/quality-checklist.md` |
+| `product-research` | Core (`product-lab` / general) | Facts needed before `ai-product-analyzer`: product, company, pricing, customers, competitors, demo, docs, GitHub, traction | `references/product-investment-research.md`, `references/agent-reach-search.md`, `references/quality-checklist.md` |
+| `writing-research` | Core (general writing) | Research for an article or essay that is not WeChat-specific | `references/agent-reach-search.md`, `references/quality-checklist.md` |
+| `wechat-writing-research` | Optional extension (`creator-studio` only) | 公众号选题、第 0 步、需要微信素材、图文截图并交接给 `public-account-writing-style` | `references/wechat-writing-research.md`, `references/wechat-viral-logic.md`, `references/wechat-extraction.md`, `references/quality-checklist.md` |
 
-If the user says "公众号", "第 0 步", "爆款", "推草稿箱前", or asks for WeChat screenshots, choose `wechat-writing-research`.
-
-If the user asks for product analysis, product visual report, investment report, or OSS investment and facts are missing, choose `product-research` or `investment-research` before analysis.
+If the user explicitly requests WeChat topic research inside `creator-studio`, choose `wechat-writing-research`. Otherwise default to `product-research`, `writing-research`, or `general-research` according to the active Mode.
 
 ## Standard Flow
 

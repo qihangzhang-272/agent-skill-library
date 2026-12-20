@@ -36,5 +36,5 @@ description: >-
 - 落盘后运行门禁校验，除逐条核对尺寸、`sha256`、`archetype` 与 `visualAnchor` 外，脚本会在 JSON 结果中返回 `uniqueArchetypes`（有效模态去重升序数组）、`nonQuoteCount`（合法非引语实图数）与 `richModalityCount`（富视觉锚点数），并在 `checkedCount >= 3` 时强制校验 `non_quote_visuals`（`nonQuoteCount >= 2`）与 `rich_modality`（`richModalityCount >= 1`）：
 
 ```bash
-node skills/editorial-screenshot-curation/scripts/audit-screenshot.mjs <path-to-manifest.json>
+node {baseDir}/scripts/audit-screenshot.mjs <path-to-manifest.json>
 ```

@@ -29,11 +29,11 @@ Concrete `AskUserQuestion` references below are examples — substitute the loca
 
 `{baseDir}` = this SKILL.md's directory. All `scripts/...` paths below are relative to `{baseDir}`. Main script: `{baseDir}/scripts/main.ts`. Batch payload helper: `{baseDir}/scripts/build-batch.ts`. Resolve `${BUN_X}`: prefer `bun`; else `npx -y bun`; else suggest `brew install oven-sh/bun/bun`.
 
-## Step 0: Load Preferences ⛔ BLOCKING
+## Step 0: Load Preferences (Optional EXTEND.md; `.env` for Credentials Only)
 
-This step MUST complete before any image generation — generation is blocked until EXTEND.md exists.
+Follow active ASL Mode / caller arguments first; `.baoyu-skills/.env` carries API keys and provider credentials only. Missing `EXTEND.md` must NOT block image generation — fall back to environment credentials and safe provider defaults automatically.
 
-Check these paths in order; first hit wins:
+Check these optional paths in order; first hit wins:
 
 | Path | Scope |
 |------|-------|
@@ -41,8 +41,8 @@ Check these paths in order; first hit wins:
 | `${XDG_CONFIG_HOME:-$HOME/.config}/baoyu-skills/baoyu-image-gen/EXTEND.md` | XDG |
 | `$HOME/.baoyu-skills/baoyu-image-gen/EXTEND.md` | User home |
 
-- **Found** → load, parse, apply. If `default_model.[provider]` is null → ask model only.
-- **Not found** → run first-time setup (`references/config/first-time-setup.md`) using AskUserQuestion to collect provider + model + quality + save location. Save EXTEND.md, then continue. Do not generate images before this completes.
+- **Found** → load, parse, and apply non-conflicting overrides.
+- **Not found** → proceed directly using available `.env` / environment provider credentials and safe defaults (only run `references/config/first-time-setup.md` if the user explicitly asks to create `EXTEND.md` or no provider credentials can be auto-detected).
 
 Legacy compatibility: if `.baoyu-skills/baoyu-imagine/EXTEND.md` exists and the new path doesn't, the runtime renames it to `baoyu-image-gen`. If both exist, the runtime leaves them alone and uses the new path.
 

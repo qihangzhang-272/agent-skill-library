@@ -198,9 +198,9 @@ Technical terms remain in English.
 ```
 Comic Progress:
 - [ ] Step 1: Setup & Analyze
-  - [ ] 1.1 Preferences (EXTEND.md) ⛔ BLOCKING
-    - [ ] Found → load preferences → continue
-    - [ ] Not found → run first-time setup → MUST complete before other steps
+  - [ ] 1.1 Preferences (ASL Mode first, optional EXTEND.md)
+    - [ ] Found → load non-conflicting overrides → continue
+    - [ ] Not found → use active ASL Mode / safe defaults → continue
   - [ ] 1.2 Analyze, 1.3 Check existing
 - [ ] Step 2: Confirmation - Style & options ⚠️ REQUIRED
 - [ ] Step 3: Generate storyboard + characters
@@ -217,11 +217,9 @@ Comic Progress:
 ### Flow
 
 ```
-Input → [Preferences] ─┬─ Found → Continue
+Input → [Preferences] ─┬─ Found → Apply non-conflicting overrides → Continue
                        │
-                       └─ Not found → First-Time Setup ⛔ BLOCKING
-                                      │
-                                      └─ Complete setup → Save EXTEND.md → Continue
+                       └─ Not found → Use active ASL Mode / safe defaults → Continue
                                                                               │
         ┌─────────────────────────────────────────────────────────────────────┘
         ↓
@@ -232,7 +230,7 @@ Analyze → [Check Existing?] → [Confirm: Style + Reviews] → Storyboard → 
 
 | Step | Action | Key Output |
 |------|--------|------------|
-| 1.1 | Load EXTEND.md preferences ⛔ BLOCKING if not found | Config loaded |
+| 1.1 | Load ASL Mode / optional EXTEND.md preferences | Config resolved |
 | 1.2 | Analyze content | `analysis.md` |
 | 1.3 | Check existing directory | Handle conflicts |
 | 2 | Confirm style, focus, audience, reviews | User preferences |
@@ -269,9 +267,9 @@ Analyze → [Check Existing?] → [Confirm: Style + Reviews] → Storyboard → 
 
 Full step-by-step workflow (analysis, storyboard, review gates, regeneration variants): [references/workflow.md](references/workflow.md).
 
-### EXTEND.md Paths ⛔ BLOCKING
+### Optional EXTEND.md Paths
 
-If EXTEND.md is not found, first-time setup is **blocking** — complete it before any content analysis or style/tone questions.
+Follow the active ASL Mode / business spec as the primary source of style rules. `.baoyu-skills/.env` carries API keys and credentials only; missing `EXTEND.md` must NOT block execution.
 
 | Priority | Path | Scope |
 |----------|------|-------|
@@ -280,8 +278,8 @@ If EXTEND.md is not found, first-time setup is **blocking** — complete it befo
 
 | Result | Action |
 |--------|--------|
-| Found | Read, parse, display summary → continue |
-| Not found | ⛔ Run first-time setup ([references/config/first-time-setup.md](references/config/first-time-setup.md)) → save EXTEND.md → continue |
+| Found | Read, parse, apply non-conflicting overrides → continue |
+| Not found | Continue directly with active ASL Mode spec and safe skill defaults (run [references/config/first-time-setup.md](references/config/first-time-setup.md) only if explicitly requested) |
 
 **EXTEND.md supports**: watermark, preferred art/tone/layout, custom style definitions, character presets, language preference, preferred image backend, generation batch size. Schema: [references/config/preferences-schema.md](references/config/preferences-schema.md).
 

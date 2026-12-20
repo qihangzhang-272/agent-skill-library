@@ -21,8 +21,8 @@ export interface PreparedWechatUploadAsset {
 }
 
 export const WECHAT_BODY_IMAGE_MAX_SIZE = 1024 * 1024; // 1MB
+export const WECHAT_ANIMATED_GIF_MAX_SIZE = 10 * 1024 * 1024; // 10MB
 export const WECHAT_BODY_IMAGE_UNSUPPORTED_FORMATS = new Set([
-  ".gif",
   ".webp",
   ".bmp",
   ".tiff",
@@ -110,7 +110,17 @@ function renameWithExt(filename: string, ext: string): string {
   return `${basenameWithoutExt(filename)}${ext}`;
 }
 
+export function isWechatGifAsset(asset: WechatUploadAsset): boolean {
+  const fileExt = ensureFileExt(asset).toLowerCase();
+  const normalizedMimeType = normalizeMimeType(asset.contentType);
+  return fileExt === ".gif" || normalizedMimeType === "image/gif";
+}
+
 export function needsWechatBodyImageProcessing(asset: WechatUploadAsset): boolean {
+  if (isWechatGifAsset(asset)) {
+    return asset.fileSize > WECHAT_ANIMATED_GIF_MAX_SIZE;
+  }
+
   if (asset.fileSize > WECHAT_BODY_IMAGE_MAX_SIZE) {
     return true;
   }

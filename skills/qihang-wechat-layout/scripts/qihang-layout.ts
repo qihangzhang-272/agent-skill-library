@@ -128,10 +128,28 @@ function stripGeneratedListPrefix(html: string): string {
   return html.replace(/^\s*(?:[•●▪◦*-]|\d+[.)])\s*/u, "");
 }
 
+export interface QihangImageStyleOptions {
+  seamless?: boolean;
+  src?: string;
+  alt?: string;
+}
+
+export function isSeamlessQihangImage(options?: QihangImageStyleOptions): boolean {
+  if (!options) return false;
+  if (options.seamless) return true;
+  const src = (options.src ?? "").split(/[?#]/)[0]?.trim().toLowerCase() ?? "";
+  if (src.endsWith(".gif")) return true;
+  const alt = (options.alt ?? "").trim().toLowerCase();
+  return /\bseamless\b|无缝|签条/.test(alt);
+}
+
 function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog): string {
   const h1 = defaultVariant(catalog, "h1");
   const h2 = defaultVariant(catalog, "h2");
+  const bracket = defaultVariant(catalog, "bracket");
   const unordered = defaultVariant(catalog, "unordered-list");
+  const bracketOpen = bracket.marker?.[0] || "[";
+  const bracketClose = bracket.marker?.[1] || "]";
   let h2Index = 0;
   let marked = contentHtml.replace(
     /(<h1\b[^>]*>)/gi,
@@ -140,6 +158,33 @@ function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog):
   marked = marked.replace(/(<h2\b[^>]*>)/gi, (opening) => {
     h2Index += 1;
     return `${opening}<span data-qihang-marker="h2">${String(h2Index).padStart(2, "0")}</span>`;
+  });
+  marked = marked.replace(
+    /(<span\b[^>]*\bdata-qihang-emphasis=["']bracket["'][^>]*>)([\s\S]*?)(<\/span>)/gi,
+    (_match, opening: string, body: string, closing: string) => {
+      if (body.includes('data-qihang-marker="bracket-open"')) {
+        return `${opening}${body}${closing}`;
+      }
+      return `${opening}<span data-qihang-marker="bracket-open">${bracketOpen}</span>${body}<span data-qihang-marker="bracket-close">${bracketClose}</span>${closing}`;
+    },
+  );
+  marked = marked.replace(/<img\b([^>]*)>/gi, (fullTag: string, attrs: string) => {
+    if (/\bdata-qihang-image=["']seamless["']/i.test(attrs)) {
+      return fullTag;
+    }
+    const srcMatch = attrs.match(/\bsrc=["']([^"']+)["']/i);
+    const altMatch = attrs.match(/\balt=["']([^"']*)["']/i);
+    const hasSeamlessAttr = /\bdata-seamless(?:\s*=\s*["']?(?:true|1|yes|seamless)["']?)?(?=\s|\/?>|$)/i.test(attrs);
+    if (
+      isSeamlessQihangImage({
+        seamless: hasSeamlessAttr,
+        src: srcMatch?.[1],
+        alt: altMatch?.[1],
+      })
+    ) {
+      return `<img${attrs} data-qihang-image="seamless">`;
+    }
+    return fullTag;
   });
   marked = marked.replace(/<ol\b[^>]*>[\s\S]*?<\/ol>/gi, (list) => {
     let itemIndex = 0;
@@ -160,8 +205,21 @@ function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog):
   );
 }
 
-export function qihangImageStyle(): string {
+export function qihangImageStyle(options?: QihangImageStyleOptions): string {
   const config = loadQihangTheme();
+  if (isSeamlessQihangImage(options)) {
+    return [
+      "display: block",
+      "width: 100%",
+      "max-width: 100%",
+      "height: auto",
+      "margin: 12px auto 20px",
+      "border: none",
+      "border-radius: 0",
+      `background: ${config.tokens.canvas}`,
+      "box-sizing: border-box",
+    ].join("; ") + ";";
+  }
   return [
     "display: block",
     "width: 100%",
@@ -184,8 +242,8 @@ function buildQihangCss(
   const h3 = defaultVariant(catalog, "h3");
   const quote = defaultVariant(catalog, "quote");
   const strong = defaultVariant(catalog, "strong");
-  const highlight = defaultVariant(catalog, "highlight");
   const wave = defaultVariant(catalog, "wave");
+  const bracket = defaultVariant(catalog, "bracket");
   const divider = defaultVariant(catalog, "divider");
   const ordered = defaultVariant(catalog, "ordered-list");
   const unordered = defaultVariant(catalog, "unordered-list");
@@ -254,11 +312,15 @@ body {
 #output strong {
   ${resolveVariantStyle(strong.style, config, accent)}
 }
-#output [data-qihang-emphasis="highlight"] {
-  ${resolveVariantStyle(highlight.style, config, accent)}
-}
 #output [data-qihang-emphasis="wave"] {
   ${resolveVariantStyle(wave.style, config, accent)}
+}
+#output [data-qihang-emphasis="bracket"] {
+  ${resolveVariantStyle(bracket.style, config, accent)}
+}
+#output [data-qihang-marker="bracket-open"],
+#output [data-qihang-marker="bracket-close"] {
+  ${resolveVariantStyle(bracket.accentStyle, config, accent)}
 }
 #output em {
   color: ${tokens.body};
@@ -346,6 +408,13 @@ body {
   border: 1px solid ${tokens.border};
   border-radius: ${layout.imageRadius};
   box-sizing: border-box;
+}
+#output img[data-qihang-image="seamless"],
+#output img[data-seamless] {
+  margin: 12px auto 20px;
+  border: none;
+  border-radius: 0;
+  background: ${tokens.canvas};
 }
 #output figcaption, #output .md-figcaption {
   margin: 0 auto 26px;

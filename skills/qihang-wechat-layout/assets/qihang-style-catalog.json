@@ -5,8 +5,8 @@
     "h3": "marker-stroke",
     "quote": "centered-quote",
     "strong": "accent",
-    "highlight": "pale-blue",
     "wave": "cobalt-wave",
+    "bracket": "cobalt-bracket",
     "divider": "dashed",
     "ordered-list": "leading-zero",
     "unordered-list": "soft-check",
@@ -47,15 +47,15 @@
       ]
     },
     {
-      "id": "highlight",
-      "options": [
-        { "id": "pale-blue", "label": "淡蓝高亮", "style": "background-color:var(--pale);color:var(--accent);font-weight:700;padding:1px 3px;" }
-      ]
-    },
-    {
       "id": "wave",
       "options": [
         { "id": "cobalt-wave", "label": "钴蓝波浪下划线", "style": "color:var(--accent);text-decoration-line:underline;text-decoration-style:wavy;text-decoration-color:var(--accent);text-underline-offset:4px;" }
+      ]
+    },
+    {
+      "id": "bracket",
+      "options": [
+        { "id": "cobalt-bracket", "label": "钴蓝方括号", "marker": "[]", "style": "color:var(--ink);font-weight:700;padding:0 1px;", "accentStyle": "color:var(--accent);font-weight:800;padding:0 2px;" }
       ]
     },
     {

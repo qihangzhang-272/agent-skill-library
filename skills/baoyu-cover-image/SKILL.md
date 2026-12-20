@@ -130,7 +130,7 @@ Output directory per `default_output_dir` preference:
 
 ```
 Cover Image Progress:
-- [ ] Step 0: Check preferences (EXTEND.md) ⛔ BLOCKING
+- [ ] Step 0: Check preferences (ASL Mode first, optional EXTEND.md)
 - [ ] Step 1: Analyze content + save refs + determine output dir
 - [ ] Step 2: Confirm options (6 dimensions) ⚠️ unless --quick
 - [ ] Step 3: Create prompt
@@ -141,17 +141,19 @@ Cover Image Progress:
 ### Flow
 
 ```
-Input → [Step 0: Preferences] ─┬─ Found → Continue
-                               └─ Not found → First-Time Setup ⛔ BLOCKING → Save EXTEND.md → Continue
+Input → [Step 0: Preferences] ─┬─ Found → Apply non-conflicting overrides → Continue
+                               └─ Not found → Use active ASL Mode / safe defaults → Continue
         ↓
 Analyze + Save Refs → [Output Dir] → [Confirm: 6 Dimensions] → Prompt → Generate → Complete
                                               ↓
                                      (skip if --quick or all specified)
 ```
 
-### Step 0: Load Preferences ⛔ BLOCKING
+### Step 0: Load Preferences (ASL Mode first, optional EXTEND.md)
 
-Check EXTEND.md in priority order — the first one found wins:
+Follow the active ASL Mode / business spec as the primary source of style rules. `.baoyu-skills/.env` carries API keys and credentials only; missing `EXTEND.md` must NOT interrupt or block execution.
+
+Check optional `EXTEND.md` in priority order — the first one found wins:
 
 | Priority | Path | Scope |
 |----------|------|-------|
@@ -161,10 +163,8 @@ Check EXTEND.md in priority order — the first one found wins:
 
 | Result | Action |
 |--------|--------|
-| Found | Load, display summary → Continue |
-| Not found | ⛔ Run first-time setup ([references/config/first-time-setup.md](references/config/first-time-setup.md)) → Save → Continue |
-
-**CRITICAL**: If not found, complete setup BEFORE any other steps or questions.
+| Found | Load non-conflicting overrides → Continue |
+| Not found | Continue directly with active ASL Mode spec and safe defaults (run [references/config/first-time-setup.md](references/config/first-time-setup.md) only if explicitly requested) |
 
 ### Step 1: Analyze Content
 

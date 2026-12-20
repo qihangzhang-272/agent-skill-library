@@ -13,7 +13,7 @@ metadata:
 
 # Image Compressor
 
-Compresses images using best available tool (sips → cwebp → ImageMagick → Sharp).
+Compresses static images using best available tool (sips → cwebp → ImageMagick → Sharp). Animated `.gif` files are skipped by default and preserved untouched so multi-frame animation is never flattened.
 
 ## Script Directory
 

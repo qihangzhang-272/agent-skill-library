@@ -1,6 +1,6 @@
 ---
 name: qihang-wechat-layout
-description: Apply the confirmed “航的杂谈地图” typography and editorial emphasis to finalized Markdown, render shared WeChat HTML, and generate read-only publishing previews. Use for 公众号排版、公众号重点标记（粗体／高亮／波浪线）、个人公众号风格 or 微信HTML预览. Preserve author wording; do not rewrite articles or decide illustrations.
+description: Apply the confirmed “航的杂谈地图” typography and editorial emphasis to finalized Markdown, render shared WeChat HTML, and generate read-only publishing previews. Use for 公众号排版、公众号重点标记（粗体／波浪下划线／方括号）、个人公众号风格 or 微信HTML预览. Preserve author wording; do not rewrite articles or decide illustrations.
 ---
 
 # 启航公众号排版
@@ -29,7 +29,8 @@ description: Apply the confirmed “航的杂谈地图” typography and editori
 ## Personal Style Rule
 
 - `assets/qihang-style-catalog.json` 是个人组件样式与默认值真源；只服务正式渲染，不向预览页提供交互控制。
-- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、正文钴蓝粗体、淡蓝高亮、钴蓝波浪下划线、虚线分隔、有序列表双位编号、无序列表行内对勾、表格极简横线。按文意搭配，不要求每篇用满组件。
+- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、极简强调三件套（正文钴蓝粗体、钴蓝波浪下划线、钴蓝方括号）、虚线分隔、有序列表双位编号、无序列表行内对勾、表格极简横线。禁用大片淡蓝高亮块堆砌；按文意搭配，不要求每篇用满组件。
+- 无缝图片规则：开篇品牌签条 `.gif` 或显式标注 `data-seamless` / `data-qihang-image="seamless"` 的图片自动免除 `1px` 边框与圆角，使用纯白 `#FFFFFF` 无缝融页。
 - 可切换备选：H1 居中细线、H2 居中栏目、引用衬线大引语。
 - 未确认的组件效果、主题实验、字体滑杆和间距滑杆不进入目录。
 

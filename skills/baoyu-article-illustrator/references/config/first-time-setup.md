@@ -9,7 +9,7 @@ description: First-time setup flow for baoyu-article-illustrator preferences
 
 When no EXTEND.md is found, guide user through preference setup.
 
-**⛔ BLOCKING OPERATION**: This setup MUST complete before ANY other workflow steps. Do NOT:
+**Optional Setup (Non-Blocking)**: Only run this interactive setup if the user explicitly asks to create or customize `EXTEND.md`. In ASL Modes, style and editorial rules come from the active Mode specification, while `.baoyu-skills/.env` holds API keys and WeChat credentials only. When `EXTEND.md` is absent, skip this guide and proceed directly with safe defaults. If explicitly invoked, avoid mixing unrelated prompts:
 - Ask about reference images
 - Ask about content/article
 - Ask about type or style preferences

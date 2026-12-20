@@ -49,7 +49,7 @@ Check these paths in order; first hit wins:
 | `${XDG_CONFIG_HOME:-$HOME/.config}/baoyu-skills/baoyu-post-to-wechat/EXTEND.md` | XDG |
 | `$HOME/.baoyu-skills/baoyu-post-to-wechat/EXTEND.md` | User home |
 
-Found → read, parse, apply. Not found → run first-time setup (`references/config/first-time-setup.md`) before anything else.
+Found → read, parse, apply non-conflicting overrides. Not found → follow the active ASL Mode / business specification and safe skill defaults without interrupting execution (`.baoyu-skills/.env` carries WeChat credentials and API keys only; run `references/config/first-time-setup.md` only if explicitly requested).
 
 **Minimum keys** (case-insensitive, accept `1/0` or `true/false`):
 

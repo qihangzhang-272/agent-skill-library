@@ -81,9 +81,9 @@ Check preferences and existing state, then ask ALL needed questions in ONE AskUs
 | `illustrations-subdir` | `{article-dir}/illustrations/` |
 | `independent` | `illustrations/{topic-slug}/` |
 
-### 1.5 Load Preferences (EXTEND.md) ⛔ BLOCKING
+### 1.5 Load Preferences (ASL Mode first, optional EXTEND.md)
 
-**CRITICAL**: If EXTEND.md not found, MUST complete first-time setup before ANY other questions or steps. Do NOT proceed to reference images, do NOT ask about content, do NOT ask about type/style — ONLY complete the preferences setup first.
+Follow the active ASL Mode / business specification as the primary source of style rules. `.baoyu-skills/.env` stores API keys and credentials only; missing `EXTEND.md` MUST NOT interrupt or block the task.
 
 ```bash
 # macOS, Linux, WSL, Git Bash
@@ -102,8 +102,8 @@ if (Test-Path "$HOME/.baoyu-skills/baoyu-article-illustrator/EXTEND.md") { "user
 
 | Result | Action |
 |--------|--------|
-| Found | Read, parse, display summary → Continue |
-| Not found | ⛔ **BLOCKING**: Run first-time setup ONLY ([config/first-time-setup.md](config/first-time-setup.md)) → Complete and save EXTEND.md → Then continue |
+| Found | Read, parse, apply non-conflicting overrides → Continue |
+| Not found | Continue directly with active ASL Mode spec and safe skill defaults (run [config/first-time-setup.md](config/first-time-setup.md) only if the user explicitly requests `EXTEND.md` setup) |
 
 **Supports**: Watermark | Preferred type/style | Custom styles | Language | Output directory
 
@@ -296,7 +296,7 @@ references:                    # Only if references provided
 
 ## Step 5: Generate Images
 
-### 5.1 Create Prompts ⛔ BLOCKING
+### 5.1 Create Prompts (Required)
 
 **Every illustration MUST have a saved prompt file before generation begins. DO NOT skip this step.**
 

@@ -212,9 +212,11 @@ Slug: 2-4 words kebab-case from topic. Conflict: append `-YYYYMMDD-HHMMSS`.
 
 ### Step 1: Setup & Analyze
 
-**1.1 Load Preferences (EXTEND.md)**
+**1.1 Load Preferences (ASL Mode first, optional EXTEND.md)**
 
-Check EXTEND.md in priority order — the first one found wins:
+Follow the active ASL Mode / business spec as the primary source of style rules. `.baoyu-skills/.env` carries API keys and credentials only; missing `EXTEND.md` must NOT interrupt execution.
+
+Check optional `EXTEND.md` in priority order — the first one found wins:
 
 | Priority | Path | Scope |
 |----------|------|-------|
@@ -224,8 +226,8 @@ Check EXTEND.md in priority order — the first one found wins:
 
 | Result | Action |
 |--------|--------|
-| Found | Read, parse, display a one-line summary |
-| Not found | Ask the user with `AskUserQuestion` (see `references/config/first-time-setup.md`) |
+| Found | Read, parse, apply non-conflicting overrides |
+| Not found | Continue directly with active ASL Mode spec and safe defaults (run `references/config/first-time-setup.md` only if explicitly requested) |
 
 **EXTEND.md supports**: preferred layout/style, default aspect ratio, language preference, preferred image backend, custom style definitions.
 

@@ -117,9 +117,11 @@ See [references/styles.md](references/styles.md) for Core Styles, full gallery, 
 
 ### Step 1: Pre-check
 
-**1.5 Load Preferences (EXTEND.md) ⛔ BLOCKING**
+**1.5 Load Preferences (ASL Mode first, optional EXTEND.md)**
 
-Check EXTEND.md in priority order — the first one found wins:
+Follow the active ASL Mode / business specification (such as `modes/creator-studio/MODE.md` or an upstream `05.5-visual-plan.md`) as the primary source of style rules. `.baoyu-skills/.env` carries API keys and credentials only; missing `EXTEND.md` must NOT interrupt or block execution.
+
+Check optional `EXTEND.md` in priority order — the first one found wins:
 
 | Priority | Path | Scope |
 |----------|------|-------|
@@ -129,12 +131,14 @@ Check EXTEND.md in priority order — the first one found wins:
 
 | Result | Action |
 |--------|--------|
-| Found | Read, parse, display summary |
-| Not found | ⛔ Run [first-time-setup](references/config/first-time-setup.md) |
+| Found | Read, parse, apply non-conflicting local overrides |
+| Not found | Continue directly using the active ASL Mode spec and safe skill defaults (run [first-time-setup](references/config/first-time-setup.md) only if explicitly requested) |
 
 Full procedures: [references/workflow.md](references/workflow.md#step-1-pre-check)
 
-### Step 2: Analyze
+### Step 2: Analyze (Skip when Upstream Visual Plan Exists)
+
+When invoked as a downstream atomic renderer from `editorial-visual-storytelling` (with an existing `05.5-visual-plan.md` or explicit concept-base brief), skip duplicate content analysis and interactive settings confirmation (Steps 2–3) and go straight to prompt creation and generation.
 
 | Analysis | Output |
 |----------|--------|
@@ -179,7 +183,7 @@ Full template: [references/workflow.md](references/workflow.md#step-4-generate-o
 
 ### Step 5: Generate Images
 
-⛔ **BLOCKING: Prompt files MUST be saved before ANY image generation.** This is a hard requirement regardless of which backend is chosen — the prompt file is the reproducibility record.
+**Required: Prompt files MUST be saved before ANY image generation.** This is a reproducibility record regardless of which backend is chosen.
 
 1. For each illustration, create a prompt file per [references/prompt-construction.md](references/prompt-construction.md)
 2. Save to `prompts/NN-{type}-{slug}.md` with YAML frontmatter

@@ -45,59 +45,59 @@ spec:
       title: 公众号语料研究
       note: 研究目标公众号的语料、选题与表达特征。
     - skill: public-account-writing-style
-      title: 写作与编辑
-      note: 将作者口述、采访问答或大纲整理成文；保留原声，核心观点与最终改稿由用户负责。
+      title: 编辑判断与公众号成稿
+      note: 负责编辑判断、结构视角与公众号语感起草/扩充；去 AI 味润色统一交给 humanizer-zh。
     - skill: interview-writer
-      title: 作者采访
-      note: 使用 ArcBlock 原版采访技能，围绕作者选定题目及已读素材追问，采集真实观点和表达；不套用默认画像。
+      title: 作者采访追问
+      note: 原子化采访追问技能，围绕选定主题与一手素材连续追问，产出结构化采访问答原始稿。
     - skill: editorial-visual-storytelling
-      title: 视觉叙事设计
-      note: 决定图的任务、视觉文案与表现形式，再交给渲染技能。
-    - skill: build-visual-teaching
-      title: 原版教学视觉与素材融合
-      note: 按需复用作者开源原版的材料组织、视觉基准、真实素材原像素融合与交付验收，适配本次公众号及 X 图文，不强制新建课程。
-    - skill: baoyu-article-illustrator
-      title: 文章配图
-      note: 选择文章配图位置，生成与内容对应的插图。
-    - skill: baoyu-comic
-      title: 知识漫画
-      note: 将知识或故事转成有分镜与人物的漫画。
+      title: 视觉叙事决策
+      note: 决定配图任务、视觉文案与形式选择；公众号长文首选网页实拍截图，再按需调度核心视觉原子器。
+    - skill: editorial-screenshot-curation
+      title: 网页实拍截图与门禁（首选）
+      note: 公众号配图首选原子器：筛选带第三方真实非自绘视觉元素且贴合文意的横屏实拍证据，拒纯字墙与泛首页。
     - skill: baoyu-cover-image
       title: 封面设计
-      note: 为文章生成符合主题、风格与比例的封面。
+      note: 核心视觉原子器：为文章生成符合主题、风格与比例的封面。
     - skill: baoyu-diagram
-      title: 结构图解
-      note: 把机制、关系与结构画成清晰的图解。
+      title: 确定性结构图解
+      note: 核心视觉原子器：用代码渲染架构、机制与流程图，杜绝中文字乱码。
+    - skill: baoyu-article-illustrator
+      title: 概念底图与插图
+      note: 核心视觉原子器：按上游视觉计划生成三层小标题无字概念底图或按需情境插图。
     - skill: baoyu-infographic
-      title: 信息图
-      note: 把比较、摘要与重点信息组织成信息图。
+      title: 信息图（可选）
+      note: 可选扩展视觉原子器：按需制作总览海报，不替代确定性结构图解。
+    - skill: x-post-card-studio
+      title: X 分享卡片（可选）
+      note: 可选扩展技能：将适合传播的片段制作成 X 图文卡片。
+    - skill: baoyu-comic
+      title: 漫画专题制作（独立可选）
+      note: 独立漫画专题 Workflow 专用，不混入常规公众号长文正文配图。
+    - skill: build-visual-teaching
+      title: PPT 与教学课件制作（独立可选）
+      note: 独立 PPT/讲课稿/教学图文课件 Workflow 专用，不混入公众号长文正文配图；其逐字防二次概括验收已吸收到统一视觉核查。
     - skill: baoyu-image-gen
-      title: 图像生成
-      note: 按提示词或参考图调用图像生成服务。
+      title: 图像生成底座
+      note: 按提示词或参考图调用图像生成服务，凭据仅从 .env 读取。
     - skill: baoyu-format-markdown
       title: Markdown 整理
       note: 整理标题、段落与强调，形成规范 Markdown。
     - skill: qihang-wechat-layout
-      title: 公众号排版
-      note: 按账号视觉约定安排微信文章的阅读节奏。
+      title: 公众号排版真源
+      note: 航的杂谈地图单真源样式编译（极简三件套强调 + 无缝纯白 GIF 签条 + 677/375 只读预览）。
     - skill: baoyu-markdown-to-html
-      title: 微信 HTML
-      note: 将 Markdown 转成微信可用的 HTML。
+      title: 微信 HTML 转换
+      note: 将 Markdown 转成微信兼容 HTML，按显式契约调用 qihang-wechat-layout。
     - skill: baoyu-compress-image
       title: 图像压缩
-      note: 压缩或转换图片，控制交付文件大小。
+      note: 压缩静态图片以控制交付体积，默认跳过 .gif 原样保留动效。
     - skill: baoyu-post-to-wechat
-      title: 公众号交付
-      note: 在用户授权范围内将审定内容提交到公众号。
-    - skill: x-post-card-studio
-      title: X 分享卡片
-      note: 把适合分享的内容制作成 X 图文卡片。
+      title: 公众号草稿交付
+      note: 在当轮明确授权范围内通过 API 或浏览器提交草稿，保留 10MB 内正文 GIF 动效。
     - skill: humanizer-zh
-      title: 中文文本自然润色
-      note: 按用户原稿处理空话、重复和模板化表达，保留含义与作者声音。
-    - skill: editorial-screenshot-curation
-      title: 有效网页截图策划与门禁
-      note: 筛选带第三方非自绘视觉元素且符合文意的横屏实拍证据，拒纯字墙与泛首页。
+      title: 中文去 AI 味润色
+      note: 全链唯一中文语言层去 AI 味润色真源，去除空话套话并保留作者原声、事实与限定。
     shared:
     - agent-reach
     - known-content-archive
@@ -106,13 +106,13 @@ spec:
     paradigms:
     - id: research-writing
       title: 素材研究、作者采访与原声编辑
-      description: AI 查证热点并推荐主题，作者选题和阅读材料后，通过连续采访提供观点；原始问答保留，整理稿经轻度润色和作者修改后适配公众号与 X 长文。已有大纲或成稿可直接编辑，图谱不强制所有任务走完整流程。
+      description: AI 查证热点并准备可阅读一手素材，作者选题后通过原子化采访追问沉淀原始问答稿，由写作技能完成编辑判断与公众号成稿，再统一交 humanizer-zh 做语言层去 AI 味润色。已有大纲或成稿可直接进入编辑。
       skills:
       - topic-research-deposition
       - reference-video-analysis
       - wechat-account-corpus-research
-      - public-account-writing-style
       - interview-writer
+      - public-account-writing-style
       - humanizer-zh
       edges:
       - from: reference-video-analysis
@@ -126,58 +126,52 @@ spec:
         label: 作者已有大纲时补充研究材料
       - from: topic-research-deposition
         to: interview-writer
-        label: 作者选择主题并阅读素材后开始采访
+        label: 作者选题并阅读一手素材后进入采访追问
       - from: interview-writer
         to: topic-research-deposition
-        label: 补查采访中的事实缺口
+        label: 补查采访中暴露的事实缺口
       - from: interview-writer
         to: public-account-writing-style
-        label: 作者原始问答、观点与原声表达
+        label: 结构化采访问答原始稿
       - from: public-account-writing-style
         to: topic-research-deposition
         label: 反馈待补证据
       - from: public-account-writing-style
         to: humanizer-zh
-        label: 作者原稿、口述整理稿或大纲扩充稿，轻度润色并保留原声
+        label: 成稿统一交由 humanizer-zh 去 AI 味润色并保留原声
     - id: visual-storytelling
-      title: 围绕内容做视觉
-      description: 从已有正文或单个解释目标出发，先设计视觉任务，再按内容选封面、插画、漫画、关系图或信息图。各形式可以单独使用；X 卡片也可直接复用已有素材，不要求重写文章。
+      title: 公众号长文配图与视觉策划
+      description: 公众号配图首选网页实拍截图（editorial-screenshot-curation），由 editorial-visual-storytelling 统一决策与审校文案，按需调度封面、确定性结构图解与无字概念底图；信息图与 X 卡片归为可选项。正文严禁 AI 科普漫画。
       skills:
       - editorial-visual-storytelling
-      - build-visual-teaching
-      - baoyu-article-illustrator
-      - baoyu-comic
+      - editorial-screenshot-curation
       - baoyu-cover-image
       - baoyu-diagram
+      - baoyu-article-illustrator
       - baoyu-infographic
       - x-post-card-studio
-      - editorial-screenshot-curation
       edges:
       - from: editorial-visual-storytelling
-        to: baoyu-article-illustrator
-        label: 按画面任务选择形式
-      - from: editorial-visual-storytelling
-        to: baoyu-comic
-        label: 按画面任务选择形式
+        to: editorial-screenshot-curation
+        label: 网页实拍截图首选与丰富度门禁
       - from: editorial-visual-storytelling
         to: baoyu-cover-image
-        label: 按画面任务选择形式
+        label: 封面视觉任务
       - from: editorial-visual-storytelling
         to: baoyu-diagram
-        label: 按画面任务选择形式
+        label: 确定性架构与流程图
+      - from: editorial-visual-storytelling
+        to: baoyu-article-illustrator
+        label: 三层小标题零字概念底图与按需情境插图
       - from: editorial-visual-storytelling
         to: baoyu-infographic
-        label: 按画面任务选择形式
+        label: 可选：总览海报信息图
       - from: editorial-visual-storytelling
         to: x-post-card-studio
-        label: 按画面任务选择形式
-      - from: editorial-visual-storytelling
-        to: editorial-screenshot-curation
-        label: 网页实拍视觉证据与丰富度门禁
+        label: 可选：X 分享图文卡片
     - id: format-deliver
       title: 已有成稿的排版与交付
-      description: 接受已确认的文章和图片；仅整理格式，不擅自改写正文。按需生成微信兼容 HTML，检查后在获得当次授权的范围内提交草稿。已有合格
-        HTML 可直接进入交付。
+      description: 接受已确认文章与图片，应用极简强调三件套与无缝纯白 GIF 签条规则，共用 qihang-wechat-layout 单真源生成正式 HTML 与 677px/375px 只读预览，验收通过并在当轮授权内交付公众号草稿。
       skills:
       - baoyu-format-markdown
       - qihang-wechat-layout
@@ -186,10 +180,30 @@ spec:
       edges:
       - from: baoyu-format-markdown
         to: qihang-wechat-layout
-        label: 规范化的正文
+        label: 规范化的定稿正文
       - from: qihang-wechat-layout
         to: baoyu-markdown-to-html
-        label: 排版稿与图片
+        label: 单真源样式与极简三件套标记
       - from: baoyu-markdown-to-html
         to: baoyu-post-to-wechat
-        label: 审阅后的 HTML
+        label: 通过双宽预览质检的微信 HTML
+    - id: comic-feature
+      title: 可选：漫画专题 Workflow
+      description: 面向独立多格/专题知识漫画创作的可选分支流程，与常规公众号长文正文配图严格隔离。
+      skills:
+      - editorial-visual-storytelling
+      - baoyu-comic
+      edges:
+      - from: editorial-visual-storytelling
+        to: baoyu-comic
+        label: 独立漫画专题分镜与文案契约
+    - id: teaching-slides
+      title: 可选：PPT / 课件制作 Workflow
+      description: 面向 PPT、讲课稿与教学图文课件的独立可选分支流程，沿用材料先行、三层融合与逐字对照防二次概括验收，不混入常规公众号长文正文配图。
+      skills:
+      - build-visual-teaching
+      - humanizer-zh
+      edges:
+      - from: build-visual-teaching
+        to: humanizer-zh
+        label: 图内稿自然表达审校并保留具体对象与限定

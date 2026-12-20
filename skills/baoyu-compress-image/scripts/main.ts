@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
-import { existsSync, statSync, readdirSync, unlinkSync, renameSync } from "fs";
+import { existsSync, statSync, readdirSync, renameSync } from "fs";
 import { basename, dirname, extname, join, resolve } from "path";
 import { spawn } from "child_process";
+import { fileURLToPath } from "url";
 
 type Compressor = "sips" | "cwebp" | "imagemagick" | "sharp";
 type Format = "webp" | "png" | "jpeg";
@@ -16,20 +17,28 @@ interface Options {
   json: boolean;
 }
 
-interface Result {
+export interface Result {
   input: string;
   output: string;
   inputSize: number;
   outputSize: number;
   ratio: number;
-  compressor: Compressor;
+  compressor: Compressor | "skipped";
+  skipped?: boolean;
+  reason?: string;
 }
 
-const SUPPORTED_EXTS = [".png", ".jpg", ".jpeg", ".webp", ".gif", ".tiff"];
+export const SUPPORTED_EXTS = [".png", ".jpg", ".jpeg", ".webp", ".tiff"];
+export const SKIPPED_ANIMATED_EXTS = [".gif"];
+
+export function isAnimatedGifPath(filePath: string): boolean {
+  return SKIPPED_ANIMATED_EXTS.includes(extname(filePath).toLowerCase());
+}
 
 async function commandExists(cmd: string): Promise<boolean> {
   try {
-    const proc = spawn("which", [cmd], { stdio: "pipe" });
+    const whichCmd = process.platform === "win32" ? "where" : "which";
+    const proc = spawn(whichCmd, [cmd], { stdio: "pipe" });
     return new Promise((res) => {
       proc.on("close", (code) => res(code === 0));
       proc.on("error", () => res(false));
@@ -132,12 +141,31 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
 }
 
+export function buildSkippedGifResult(input: string): Result {
+  const absInput = resolve(input);
+  const inputSize = statSync(absInput).size;
+  return {
+    input: absInput,
+    output: absInput,
+    inputSize,
+    outputSize: inputSize,
+    ratio: 1,
+    compressor: "skipped",
+    skipped: true,
+    reason: "animated GIF preserved untouched",
+  };
+}
+
 async function processFile(
   compressor: Compressor,
   input: string,
   opts: Options
 ): Promise<Result> {
   const absInput = resolve(input);
+  if (isAnimatedGifPath(absInput)) {
+    return buildSkippedGifResult(absInput);
+  }
+
   const inputSize = statSync(absInput).size;
   const output = getOutputPath(absInput, opts.format, opts.keep, opts.output);
   const tempOutput = output + ".tmp";
@@ -163,18 +191,26 @@ async function processFile(
   };
 }
 
-function collectFiles(dir: string, recursive: boolean): string[] {
+export function collectFiles(dir: string, recursive: boolean): { files: string[]; skippedGifs: string[] } {
   const files: string[] = [];
+  const skippedGifs: string[] = [];
   const entries = readdirSync(dir, { withFileTypes: true });
   for (const entry of entries) {
     const full = join(dir, entry.name);
     if (entry.isDirectory() && recursive) {
-      files.push(...collectFiles(full, recursive));
-    } else if (entry.isFile() && SUPPORTED_EXTS.includes(extname(entry.name).toLowerCase())) {
-      files.push(full);
+      const sub = collectFiles(full, recursive);
+      files.push(...sub.files);
+      skippedGifs.push(...sub.skippedGifs);
+    } else if (entry.isFile()) {
+      const ext = extname(entry.name).toLowerCase();
+      if (SKIPPED_ANIMATED_EXTS.includes(ext)) {
+        skippedGifs.push(full);
+      } else if (SUPPORTED_EXTS.includes(ext)) {
+        files.push(full);
+      }
     }
   }
-  return files;
+  return { files, skippedGifs };
 }
 
 function printHelp() {
@@ -187,7 +223,10 @@ Options:
   -k, --keep            Keep original file
   -r, --recursive       Process directories recursively
       --json            JSON output
-  -h, --help            Show help`);
+  -h, --help            Show help
+
+Note:
+  Animated .gif files are skipped by default and preserved untouched.`);
 }
 
 function parseArgs(args: string[]): Options | null {
@@ -216,7 +255,7 @@ function parseArgs(args: string[]): Options | null {
         return null;
       }
     } else if (arg === "-q" || arg === "--quality") {
-      const q = parseInt(args[++i], 10);
+      const q = parseInt(args[++i] ?? "", 10);
       if (isNaN(q) || q < 0 || q > 100) {
         console.error(`Invalid quality: ${args[i]}`);
         return null;
@@ -228,7 +267,7 @@ function parseArgs(args: string[]): Options | null {
       opts.recursive = true;
     } else if (arg === "--json") {
       opts.json = true;
-    } else if (!arg.startsWith("-") && !opts.input) {
+    } else if (arg && !arg.startsWith("-") && !opts.input) {
       opts.input = arg;
     }
   }
@@ -242,6 +281,12 @@ function parseArgs(args: string[]): Options | null {
   return opts;
 }
 
+function isDirectEntrypoint(): boolean {
+  const entry = process.argv[1];
+  if (!entry) return false;
+  return resolve(entry) === resolve(fileURLToPath(import.meta.url));
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const opts = parseArgs(args);
@@ -253,17 +298,25 @@ async function main() {
     process.exit(1);
   }
 
-  const compressor = await detectCompressor(opts.format);
   const isDir = statSync(input).isDirectory();
 
   if (isDir) {
-    const files = collectFiles(input, opts.recursive);
-    if (files.length === 0) {
+    const { files, skippedGifs } = collectFiles(input, opts.recursive);
+    if (files.length === 0 && skippedGifs.length === 0) {
       console.error("No supported images found");
       process.exit(1);
     }
 
+    const compressor = files.length > 0 ? await detectCompressor(opts.format) : "sharp";
     const results: Result[] = [];
+    const skippedResults: Result[] = skippedGifs.map((gifPath) => buildSkippedGifResult(gifPath));
+
+    for (const skipped of skippedResults) {
+      if (!opts.json) {
+        console.log(`Skipped animated GIF (preserved untouched): ${skipped.input}`);
+      }
+    }
+
     for (const file of files) {
       try {
         const r = await processFile(compressor, file, { ...opts, output: undefined });
@@ -283,8 +336,10 @@ async function main() {
       console.log(
         JSON.stringify({
           files: results,
+          skipped: skippedResults,
           summary: {
             totalFiles: results.length,
+            skippedFiles: skippedResults.length,
             totalInputSize: totalInput,
             totalOutputSize: totalOutput,
             ratio: totalInput > 0 ? totalOutput / totalInput : 0,
@@ -295,10 +350,24 @@ async function main() {
     } else {
       const totalInput = results.reduce((s, r) => s + r.inputSize, 0);
       const totalOutput = results.reduce((s, r) => s + r.outputSize, 0);
-      const reduction = Math.round((1 - totalOutput / totalInput) * 100);
-      console.log(`\nProcessed ${results.length} files: ${formatSize(totalInput)} → ${formatSize(totalOutput)} (${reduction}% reduction)`);
+      const reduction = totalInput > 0 ? Math.round((1 - totalOutput / totalInput) * 100) : 0;
+      console.log(
+        `\nProcessed ${results.length} files, skipped ${skippedResults.length} animated GIF(s): ` +
+        `${formatSize(totalInput)} → ${formatSize(totalOutput)} (${reduction}% reduction)`
+      );
     }
   } else {
+    if (isAnimatedGifPath(input)) {
+      const skipped = buildSkippedGifResult(input);
+      if (opts.json) {
+        console.log(JSON.stringify(skipped, null, 2));
+      } else {
+        console.log(`Skipped animated GIF (preserved untouched): ${skipped.input}`);
+      }
+      return;
+    }
+
+    const compressor = await detectCompressor(opts.format);
     try {
       const r = await processFile(compressor, input, opts);
       if (opts.json) {
@@ -314,4 +383,6 @@ async function main() {
   }
 }
 
-main();
+if (isDirectEntrypoint()) {
+  main();
+}

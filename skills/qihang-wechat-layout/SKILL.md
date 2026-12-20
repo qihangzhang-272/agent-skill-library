@@ -31,7 +31,7 @@ description: Single-source “航的杂谈地图” WeChat theme compiler, edito
 1. **正文重点标注**：阅读 [编辑呈现约定](references/editorial-presentation.md)，在定稿 Markdown（完整公众号项目中通常是 `06-final.md`）原词上主动配齐极简强调三件套与段落虚线分隔，不等待作者逐个指定组件。
 2. **Markdown 转正式 HTML（由转换入口执行）**：需要从 Markdown 编译正式 HTML 时，调用 `baoyu-markdown-to-html`（`--theme qihang-editorial --color "#2447D8"`）；它会自动加载本技能的 `scripts/qihang-layout.ts` 生成同名 HTML。若当前环境未投影 `baoyu-markdown-to-html`，明确提示缺口，不伪造已生成正式 HTML。
 3. **既有 HTML 双宽只读预览（本技能独立可执行）**：对已生成的正式 HTML 运行 `bun scripts/build-publish-preview.ts --html <06-final.html>`，生成同目录的 `06-final.preview.html`，只读检查 677px 与 375px 阅读宽度、断图、层级和横向溢出。
-4. **发布入口衔接**：预览与技术检查通过后，若用户明确授权进入草稿箱，由 `baoyu-post-to-wechat` 读取同一 Markdown（`--theme qihang-editorial --color "#2447D8"`）调用本技能同一份 `scripts/qihang-layout.ts` 渲染并提交草稿，不得另维护第二套 CSS。
+4. **发布入口衔接**：预览与技术检查通过后，若用户明确授权进入草稿箱，API / 远程 API 发布优先直接将已验收的正式 HTML（如 `06-final.html`，**切勿**传入 `06-final.preview.html` 预览外壳）交给 `baoyu-post-to-wechat`（`wechat-api.ts 06-final.html`），原样复用预览所见 HTML 并自动上传本地图片与读取同目录 `.md` 元数据，避免二次渲染漂移；若从 Markdown 直接发布（如浏览器模式或未预渲染场景），则传入同一 Markdown（`--theme qihang-editorial --color "#2447D8"`）共用本技能同一份 `scripts/qihang-layout.ts`，不得另维护第二套 CSS。
 5. **发布回执**：若进入草稿箱，在发布回执中记录主题、主色、图片数、预览检查和草稿结果。
 
 ## Personal Style Rule

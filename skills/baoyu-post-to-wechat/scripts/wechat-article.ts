@@ -357,7 +357,11 @@ async function insertHtmlIntoEditorFromFile(
 ): Promise<void> {
   const absolutePath = path.isAbsolute(htmlFilePath) ? htmlFilePath : path.resolve(process.cwd(), htmlFilePath);
   const html = fs.readFileSync(absolutePath, 'utf8');
-  const replacements = contentImages.map(img => ({ placeholder: img.placeholder, localPath: img.localPath }));
+  const replacements = contentImages.map(img => ({
+    placeholder: img.placeholder,
+    localPath: img.localPath,
+    originalPath: img.originalPath,
+  }));
 
   const result = await session.cdp.send<{ result: { value: string } }>('Runtime.evaluate', {
     expression: `
@@ -367,13 +371,18 @@ async function insertHtmlIntoEditorFromFile(
 
         const template = document.createElement('template');
         template.innerHTML = ${JSON.stringify(html)};
-        const replacements = ${JSON.stringify(replacements)};
+        const pending = ${JSON.stringify(replacements)}.slice();
 
         for (const img of Array.from(template.content.querySelectorAll('img'))) {
           const src = img.getAttribute('src') || '';
           const localPath = img.getAttribute('data-local-path') || '';
-          const replacement = replacements.find((item) => item.placeholder === src || item.localPath === localPath);
-          if (replacement) {
+          const matchIdx = pending.findIndex((item) =>
+            item.placeholder === src ||
+            (localPath && item.localPath === localPath) ||
+            (src && item.originalPath === src)
+          );
+          if (matchIdx !== -1) {
+            const [replacement] = pending.splice(matchIdx, 1);
             img.replaceWith(document.createTextNode(replacement.placeholder));
           }
         }
@@ -521,27 +530,66 @@ async function parseMarkdownWithPlaceholders(
   return JSON.parse(output);
 }
 
-function parseHtmlMeta(htmlPath: string): { title: string; author: string; summary: string; contentImages: ImageInfo[] } {
+function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&amp;/gi, '&');
+}
+
+export function isPublishPreviewHtml(html: string): boolean {
+  return /<html\b[^>]*\bdata-qihang-publish-preview=["']true["']/i.test(html);
+}
+
+function resolveLocalImagePath(rawSrc: string, rawLocalPath: string | undefined, baseDir: string): string | undefined {
+  const tryResolve = (candidate: string | undefined): string | undefined => {
+    if (!candidate) return undefined;
+    const decoded = decodeHtmlEntities(candidate).trim();
+    if (!decoded || /^(?:https?:|data:|blob:|#)/i.test(decoded)) return undefined;
+    const direct = path.isAbsolute(decoded) ? decoded : path.resolve(baseDir, decoded);
+    if (fs.existsSync(direct)) return direct;
+    if (/[?#]/.test(decoded)) {
+      const stripped = decoded.split(/[?#]/)[0]!;
+      const strippedResolved = path.isAbsolute(stripped) ? stripped : path.resolve(baseDir, stripped);
+      if (stripped && fs.existsSync(strippedResolved)) return strippedResolved;
+    }
+    return undefined;
+  };
+
+  return tryResolve(rawLocalPath)
+    ?? tryResolve(rawSrc)
+    ?? (rawLocalPath ? decodeHtmlEntities(rawLocalPath).trim() : undefined);
+}
+
+export function parseHtmlMeta(htmlPath: string): { title: string; author: string; summary: string; contentImages: ImageInfo[] } {
   const content = fs.readFileSync(htmlPath, 'utf-8');
+  if (isPublishPreviewHtml(content)) {
+    throw new Error(
+      `Refusing to publish read-only preview wrapper (${path.basename(htmlPath)}). ` +
+      'Pass the formal source HTML (e.g. 06-final.html) instead.',
+    );
+  }
 
   let title = '';
-  const titleMatch = content.match(/<title>([^<]+)<\/title>/i);
-  if (titleMatch) title = titleMatch[1]!;
+  const titleMatch = content.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (titleMatch) title = decodeHtmlEntities(titleMatch[1]!.replace(/<[^>]+>/g, '').trim());
 
   let author = '';
-  const authorMatch = content.match(/<meta\s+name=["']author["']\s+content=["']([^"']+)["']/i)
-    || content.match(/<meta\s+content=["']([^"']+)["']\s+name=["']author["']/i);
-  if (authorMatch) author = authorMatch[1]!;
+  const authorMatch = content.match(/<meta\b[^>]*\bname=["']author["'][^>]*\bcontent=["']([^"']+)["']/i)
+    || content.match(/<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\bname=["']author["']/i);
+  if (authorMatch) author = decodeHtmlEntities(authorMatch[1]!.trim());
 
   let summary = '';
-  const descMatch = content.match(/<meta\s+name=["']description["']\s+content=["']([^"']+)["']/i)
-    || content.match(/<meta\s+content=["']([^"']+)["']\s+name=["']description["']/i);
-  if (descMatch) summary = descMatch[1]!;
+  const descMatch = content.match(/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["']([^"']+)["']/i)
+    || content.match(/<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\bname=["']description["']/i);
+  if (descMatch) summary = decodeHtmlEntities(descMatch[1]!.trim());
 
   if (!summary) {
     const firstPMatch = content.match(/<p[^>]*>([^<]+)<\/p>/i);
     if (firstPMatch) {
-      const text = firstPMatch[1]!.replace(/<[^>]+>/g, '').trim();
+      const text = decodeHtmlEntities(firstPMatch[1]!.replace(/<[^>]+>/g, '').trim());
       if (text.length > 20) {
         summary = text.length > 120 ? text.slice(0, 117) + '...' : text;
       }
@@ -564,23 +612,27 @@ function parseHtmlMeta(htmlPath: string): { title: string; author: string; summa
           }
           if (key === 'title' && !title) title = value;
           if (key === 'author' && !author) author = value;
-          if ((key === 'description' || key === 'summary') && !summary) summary = value;
+          if ((key === 'digest' || key === 'description' || key === 'summary') && !summary) summary = value;
         }
       }
     }
   }
 
+  const baseDir = path.dirname(path.resolve(htmlPath));
   const contentImages: ImageInfo[] = [];
   const imgRegex = /<img[^>]*\ssrc=["']([^"']+)["'][^>]*>/gi;
   const matches = [...content.matchAll(imgRegex)];
   for (const match of matches) {
-    const [fullTag, src] = match;
-    if (!src || src.startsWith('http')) continue;
+    const [fullTag, rawSrc] = match;
+    if (!rawSrc) continue;
+    const src = decodeHtmlEntities(rawSrc).trim();
+    if (!src || /^https?:\/\//i.test(src)) continue;
     const localPathMatch = fullTag.match(/data-local-path=["']([^"']+)["']/);
-    if (localPathMatch) {
+    const resolvedPath = resolveLocalImagePath(rawSrc, localPathMatch?.[1], baseDir);
+    if (resolvedPath) {
       contentImages.push({
-        placeholder: src,
-        localPath: localPathMatch[1]!,
+        placeholder: `WECHATIMGPH_${contentImages.length + 1}`,
+        localPath: resolvedPath,
         originalPath: src,
       });
     }

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   assertCdpImageIntegrity,
   findRemainingManagedPlaceholders,
+  parseHtmlMeta,
   WechatCdpImageError,
 } from "./wechat-article.ts";
 
@@ -89,4 +91,47 @@ test("browser article blocks draft save when placeholders are missing or image i
       return true;
     },
   );
+});
+
+test("parseHtmlMeta rejects preview wrapper HTML, decodes entities, falls back to local src, and assigns managed placeholders", () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "wechat-article-html-meta-"));
+  const previewPath = path.join(root, "06-final.preview.html");
+  fs.writeFileSync(previewPath, '<!doctype html><html data-qihang-publish-preview="true"><body></body></html>', "utf8");
+
+  assert.throws(
+    () => parseHtmlMeta(previewPath),
+    /Refusing to publish read-only preview wrapper/,
+  );
+
+  const imgDir = path.join(root, "R&D");
+  fs.mkdirSync(imgDir, { recursive: true });
+  const imgFile = path.join(imgDir, "demo.png");
+  fs.writeFileSync(imgFile, "png", "utf8");
+
+  const htmlPath = path.join(root, "06-final.html");
+  fs.writeFileSync(
+    htmlPath,
+    [
+      '<!doctype html><html><head>',
+      '<title>标题 &amp; 副标题</title>',
+      '<meta name="author" content="启航">',
+      '<meta name="description" content="摘要 &lt;预览一致&gt;">',
+      '</head><body><div id="output">',
+      '<img src="R&amp;D/demo.png" data-local-path="/stale/old/demo.png">',
+      '<img src="R&amp;D/demo.png" data-local-path="/stale/old/demo.png">',
+      '</div></body></html>',
+    ].join(""),
+    "utf8",
+  );
+
+  const meta = parseHtmlMeta(htmlPath);
+  assert.equal(meta.title, "标题 & 副标题");
+  assert.equal(meta.author, "启航");
+  assert.equal(meta.summary, "摘要 <预览一致>");
+  assert.deepEqual(meta.contentImages, [
+    { placeholder: "WECHATIMGPH_1", localPath: imgFile, originalPath: "R&D/demo.png" },
+    { placeholder: "WECHATIMGPH_2", localPath: imgFile, originalPath: "R&D/demo.png" },
+  ]);
+
+  fs.rmSync(root, { recursive: true, force: true });
 });

@@ -204,7 +204,7 @@ Auto-generation: title = first H1/H2 or first sentence; summary = first paragrap
 
 进入本步骤前核对最终标题、正文与内容型图注是否与作者确认版本一致，确认已完成 `677px / 375px` 排版预览质检并取得当轮发布授权（原 ContentAny 强制门禁已于 2026-12-09 取消，不再作为阻塞项）。
 
-**Important — never pre-convert markdown to HTML.** Publishing scripts handle the conversion internally and the two methods render images differently: API renders `<img>` tags for upload, browser uses placeholders for paste-and-replace. Passing a pre-converted HTML breaks one or the other.
+**Preview-to-draft HTML reuse (Recommended for API / Remote-API)**: When `baoyu-markdown-to-html` + `build-publish-preview.ts` have already produced and QA'd a formal HTML file (e.g. `06-final.html`), pass that formal HTML directly to `wechat-api.ts 06-final.html` so the WeChat draft receives the exact previewed HTML (body images upload automatically via `data-local-path`/`src`, and metadata is read from HTML `<head>` + sibling `.md` frontmatter without re-rendering or flag drift). Never pass `*.preview.html` (the read-only dual-width QA wrapper; both publishing scripts reject it). For direct Markdown publishing without pre-rendered HTML (or browser CDP mode), pass `.md` directly; both routes share `qihang-layout.ts` and `citeStatus: false`.
 
 **Markdown citation default**: aligned with `baoyu-markdown-to-html`, ordinary external links stay inline by default (`citeStatus = false`). Pass `--cite` when the user explicitly asks to convert external links to bottom citations, or `--no-cite` to enforce inline links. Existing HTML input is left as-is.
 

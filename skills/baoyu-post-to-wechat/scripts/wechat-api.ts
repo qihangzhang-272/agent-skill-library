@@ -106,6 +106,47 @@ function escapeHtmlAttribute(value: string): string {
     .replace(/>/g, "&gt;");
 }
 
+export function decodeHtmlEntities(value: string): string {
+  return value
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
+export function isPublishPreviewHtml(html: string): boolean {
+  return /<html\b[^>]*\bdata-qihang-publish-preview=["']true["']/i.test(html);
+}
+
+function localFileExists(filePath: string, baseDir: string): boolean {
+  if (!filePath || /^(?:https?:|data:|blob:|#)/i.test(filePath)) return false;
+  const resolveCandidate = (candidate: string): string =>
+    path.isAbsolute(candidate) ? candidate : path.resolve(baseDir, candidate);
+  if (fs.existsSync(resolveCandidate(filePath))) return true;
+  if (/[?#]/.test(filePath)) {
+    const stripped = filePath.split(/[?#]/)[0]!;
+    if (stripped && fs.existsSync(resolveCandidate(stripped))) return true;
+  }
+  return false;
+}
+
+export function resolveHtmlImageSource(
+  rawSrc: string,
+  rawLocalPath: string | undefined,
+  baseDir: string,
+): string {
+  const decodedLocalPath = rawLocalPath ? decodeHtmlEntities(rawLocalPath).trim() : "";
+  const decodedSrc = decodeHtmlEntities(rawSrc).trim();
+  if (decodedLocalPath && localFileExists(decodedLocalPath, baseDir)) {
+    return decodedLocalPath;
+  }
+  if (decodedSrc && (/^https?:\/\//i.test(decodedSrc) || localFileExists(decodedSrc, baseDir))) {
+    return decodedSrc;
+  }
+  return decodedLocalPath || decodedSrc;
+}
+
 interface MarkdownRenderResult {
   title: string;
   author: string;
@@ -365,8 +406,9 @@ export async function uploadImagesInHtml(
   };
 
   for (const match of matches) {
-    const [fullTag, src] = match;
-    if (!src) continue;
+    const [fullTag, rawSrc] = match;
+    if (!rawSrc) continue;
+    const src = decodeHtmlEntities(rawSrc).trim();
 
     if (src.startsWith("https://mmbiz.qpic.cn")) {
       if (collectNewsCoverFallback && !firstCoverMediaId) {
@@ -381,7 +423,7 @@ export async function uploadImagesInHtml(
     }
 
     const localPathMatch = fullTag.match(/data-local-path=["']([^"']+)["']/);
-    const imagePath = localPathMatch ? localPathMatch[1]! : src;
+    const imagePath = resolveHtmlImageSource(rawSrc, localPathMatch?.[1], baseDir);
 
     console.error(`[wechat-api] Uploading body image: ${imagePath}`);
     try {
@@ -789,12 +831,36 @@ function parseArgs(argv: string[]): CliArgs {
   return args;
 }
 
-function extractHtmlTitle(html: string): string {
-  const titleMatch = html.match(/<title>([^<]+)<\/title>/i);
-  if (titleMatch) return titleMatch[1]!;
-  const h1Match = html.match(/<h1[^>]*>([^<]+)<\/h1>/i);
-  if (h1Match) return h1Match[1]!.replace(/<[^>]+>/g, "").trim();
-  return "";
+export function extractHtmlMeta(html: string): {
+  title: string;
+  author: string;
+  description: string;
+} {
+  let title = "";
+  const titleMatch = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+  if (titleMatch) {
+    title = decodeHtmlEntities(titleMatch[1]!.replace(/<[^>]+>/g, "").trim());
+  }
+  if (!title) {
+    const h1Match = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    if (h1Match) {
+      const cleaned = h1Match[1]!
+        .replace(/<span\b[^>]*data-qihang-marker=["'][^"']+["'][^>]*>[\s\S]*?<\/span>/gi, "")
+        .replace(/<[^>]+>/g, "")
+        .trim();
+      title = decodeHtmlEntities(cleaned);
+    }
+  }
+
+  const authorMatch = html.match(/<meta\b[^>]*\bname=["']author["'][^>]*\bcontent=["']([^"']+)["']/i)
+    || html.match(/<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\bname=["']author["']/i);
+  const author = authorMatch ? decodeHtmlEntities(authorMatch[1]!.trim()) : "";
+
+  const descMatch = html.match(/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["']([^"']+)["']/i)
+    || html.match(/<meta\b[^>]*\bcontent=["']([^"']+)["'][^>]*\bname=["']description["']/i);
+  const description = descMatch ? decodeHtmlEntities(descMatch[1]!.trim()) : "";
+
+  return { title, author, description };
 }
 
 function buildRemoteConfig(args: CliArgs, resolved: ResolvedAccount): RemotePublishConfig {
@@ -846,19 +912,42 @@ async function main(): Promise<void> {
 
   if (args.isHtml) {
     htmlPath = filePath;
+    const rawHtml = fs.readFileSync(htmlPath, "utf-8");
+    if (isPublishPreviewHtml(rawHtml)) {
+      throw new Error(
+        `Refusing to publish read-only preview wrapper (${path.basename(htmlPath)}). ` +
+        "Pass the formal source HTML (e.g. 06-final.html) instead.",
+      );
+    }
+    const htmlMeta = extractHtmlMeta(rawHtml);
     htmlContent = extractHtmlContent(htmlPath);
     const mdPath = filePath.replace(/\.html$/i, ".md");
     if (fs.existsSync(mdPath)) {
+      const mdStat = fs.statSync(mdPath);
+      const htmlStat = fs.statSync(htmlPath);
+      if (mdStat.mtimeMs > htmlStat.mtimeMs + 1000) {
+        console.error(
+          `[wechat-api] Warning: sibling markdown (${path.basename(mdPath)}) is newer than HTML (${path.basename(htmlPath)}); re-render HTML & preview if you edited the markdown.`,
+        );
+      }
       const mdContent = fs.readFileSync(mdPath, "utf-8");
       const parsed = parseFrontmatter(mdContent);
       frontmatter = parsed.frontmatter;
-      if (!title && frontmatter.title) title = frontmatter.title;
-      if (!author) author = frontmatter.author || "";
-      if (!digest) digest = frontmatter.digest || frontmatter.summary || frontmatter.description || "";
-      if (!sourceUrl) sourceUrl = frontmatter.sourceUrl || frontmatter.contentSourceUrl || frontmatter.content_source_url || "";
     }
-    if (!title) {
-      title = extractHtmlTitle(fs.readFileSync(htmlPath, "utf-8"));
+    if (!title) title = htmlMeta.title || frontmatter.title || "";
+    if (!author) author = frontmatter.author || htmlMeta.author || "";
+    if (!digest) {
+      digest = frontmatter.digest
+        || frontmatter.summary
+        || frontmatter.description
+        || htmlMeta.description
+        || "";
+    }
+    if (!sourceUrl) {
+      sourceUrl = frontmatter.sourceUrl
+        || frontmatter.contentSourceUrl
+        || frontmatter.content_source_url
+        || "";
     }
     console.error(`[wechat-api] Using HTML file: ${htmlPath}`);
   } else {

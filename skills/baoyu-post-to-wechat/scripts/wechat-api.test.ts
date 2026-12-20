@@ -1,16 +1,29 @@
 import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
+import process from "node:process";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 
 import type { WechatClient, WechatResponse } from "./wechat-http.ts";
 import {
+  extractHtmlMeta,
   findRemainingImagePlaceholders,
+  isPublishPreviewHtml,
   publishToDraft,
+  resolveHtmlImageSource,
   uploadImagesInHtml,
   WechatImageUploadError,
 } from "./wechat-api.ts";
+
+const execFileAsync = promisify(execFile);
+const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
+const API_SCRIPT_PATH = path.join(SCRIPT_DIR, "wechat-api.ts");
+const MARKDOWN_TO_HTML_SCRIPT = path.resolve(SCRIPT_DIR, "..", "..", "baoyu-markdown-to-html", "scripts", "main.ts");
+const BUILD_PREVIEW_SCRIPT = path.resolve(SCRIPT_DIR, "..", "..", "qihang-wechat-layout", "scripts", "build-publish-preview.ts");
 
 // Minimal valid 1x1 GIF89a and 1x1 PNG buffers
 const MINIMAL_GIF = Buffer.from(
@@ -262,4 +275,116 @@ test("uploadImagesInHtml with qihang-editorial keeps ordinary GIF framed and sty
   assert.match(demoTag, /alt="正文演示动图"/);
   assert.doesNotMatch(demoTag, /data-qihang-image="seamless"/);
   assert.match(demoTag, /border:\s*1px solid #D9E0EA/i);
+});
+
+test("wechat-api reuses previewed 06-final.html verbatim with decoded metadata and rejects 06-final.preview.html", async () => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "wechat-api-html-reuse-"));
+  const imgDir = path.join(root, "R&D");
+  await fs.mkdir(imgDir, { recursive: true });
+  const bannerPath = path.join(imgDir, "opening-banner.gif");
+  const chartPath = path.join(imgDir, "chart.png");
+  await fs.writeFile(bannerPath, MINIMAL_GIF);
+  await fs.writeFile(chartPath, MINIMAL_PNG);
+
+  const mdPath = path.join(root, "06-final.md");
+  await fs.writeFile(
+    mdPath,
+    [
+      "---",
+      'title: "草稿原标题"',
+      "author: 启航",
+      "sourceUrl: https://example.com/origin",
+      "---",
+      "",
+      "# 正式标题",
+      "",
+      "![开篇签条](R&D/opening-banner.gif)",
+      "",
+      "这是一段足够长的正式正文段落，包含 [参考文档](https://example.com/docs) 与核心配图，用来验证本地预览与草稿箱的元数据一致性。",
+      "",
+      "![架构对比](R&D/chart.png)",
+    ].join("\n"),
+    "utf-8",
+  );
+
+  // Render preview HTML with options that md-to-wechat does not have (--keep-title, --title override, --cite)
+  const converted = JSON.parse(
+    (await execFileAsync(
+      process.execPath,
+      [
+        MARKDOWN_TO_HTML_SCRIPT,
+        mdPath,
+        "--theme", "qihang-editorial",
+        "--color", "#2447D8",
+        "--keep-title",
+        "--cite",
+        "--title", "预览 & 发布的标题",
+      ],
+      { cwd: root },
+    )).stdout.trim(),
+  ) as { htmlPath: string };
+
+  const preview = JSON.parse(
+    (await execFileAsync(
+      process.execPath,
+      [BUILD_PREVIEW_SCRIPT, "--html", converted.htmlPath],
+      { cwd: root },
+    )).stdout.trim(),
+  ) as { previewPath: string };
+
+  // 1. Passing formal 06-final.html preserves overridden decoded title, author, auto-description, and sibling sourceUrl
+  const dryRun = JSON.parse(
+    (await execFileAsync(
+      process.execPath,
+      [API_SCRIPT_PATH, converted.htmlPath, "--dry-run"],
+      { cwd: root },
+    )).stdout.trim(),
+  ) as { title: string; author?: string; digest?: string; sourceUrl?: string; htmlPath: string };
+
+  assert.equal(dryRun.title, "预览 & 发布的标题");
+  assert.equal(dryRun.author, "启航");
+  assert.ok((dryRun.digest || "").length > 0);
+  assert.equal(dryRun.sourceUrl, "https://example.com/origin");
+  assert.equal(dryRun.htmlPath, converted.htmlPath);
+
+  // 2. Passing read-only 06-final.preview.html must be rejected
+  assert.equal(isPublishPreviewHtml(await fs.readFile(preview.previewPath, "utf-8")), true);
+  await assert.rejects(
+    execFileAsync(process.execPath, [API_SCRIPT_PATH, preview.previewPath, "--dry-run"], { cwd: root }),
+    /Refusing to publish read-only preview wrapper/,
+  );
+
+  // 3. uploadImagesInHtml on pre-rendered HTML decodes &amp; paths, preserves seamless/framed styles, and falls back from stale data-local-path to relative src
+  const renderedHtml = await fs.readFile(converted.htmlPath, "utf-8");
+  const movedHtml = renderedHtml.replace(
+    /data-local-path="[^"]*chart\.png"/,
+    'data-local-path="/nonexistent/old-location/chart.png"',
+  );
+
+  let uploadCount = 0;
+  const okClient: WechatClient = async () => {
+    uploadCount += 1;
+    return jsonResponse({
+      media_id: `media_html_${uploadCount}`,
+      url: `https://mmbiz.qpic.cn/mmbiz_png/reused_${uploadCount}/0`,
+    });
+  };
+
+  const uploaded = await uploadImagesInHtml(movedHtml, "fake-token", root, [], "news", false, okClient);
+  assert.equal(uploadCount, 2);
+  assert.doesNotMatch(uploaded.html, /data-local-path=/);
+  assert.match(uploaded.html, /<img src="https:\/\/mmbiz\.qpic\.cn\/mmbiz_png\/reused_1\/0"[^>]*data-qihang-image="seamless"[^>]*border:\s*none/);
+  assert.match(uploaded.html, /<img src="https:\/\/mmbiz\.qpic\.cn\/mmbiz_png\/reused_2\/0"[^>]*border:\s*1px solid #D9E0EA/i);
+  assert.match(uploaded.html, /<sup>\[1\]<\/sup>/);
+  assert.match(uploaded.html, /<h1\b[^>]*>/);
+
+  // Direct helper assertions
+  const meta = extractHtmlMeta(
+    '<html><head><title>A &amp; B</title><meta content="作者 &quot;甲&quot;" name="author"><meta name="description" content="摘要 &lt;1&gt;"></head><body></body></html>',
+  );
+  assert.deepEqual(meta, { title: "A & B", author: '作者 "甲"', description: "摘要 <1>" });
+  assert.equal(
+    resolveHtmlImageSource("R&amp;D/chart.png", "/missing/R&amp;D/chart.png", root),
+    "R&D/chart.png",
+  );
 });

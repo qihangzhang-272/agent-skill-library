@@ -138,6 +138,14 @@ export interface QihangImageStyleOptions {
 const SEAMLESS_TEXT_MARKER_REGEX = /\[seamless\]|\bseamless\b|开篇签条|品牌签条|无缝|签条/i;
 const SEAMLESS_HASH_REGEX = /(?:^|[&,])(?:qihang-)?seamless(?:$|[&,=])/i;
 
+export function stripSeamlessUrlFragment(src: string): string {
+  const hashIndex = src.indexOf("#");
+  if (hashIndex < 0) return src;
+  const fragment = src.slice(hashIndex + 1).trim();
+  if (!SEAMLESS_HASH_REGEX.test(fragment)) return src;
+  return src.slice(0, hashIndex);
+}
+
 export function isSeamlessQihangImage(options?: QihangImageStyleOptions): boolean {
   if (!options) return false;
   if (options.seamless) return true;
@@ -241,24 +249,31 @@ function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog):
   });
   marked = wrapBracketEmphasisSpans(marked, bracketOpen, bracketClose);
   marked = marked.replace(/<img\b([^>]*)>/gi, (fullTag: string, attrs: string) => {
-    if (/\bdata-qihang-image=["']seamless["']/i.test(attrs)) {
-      return fullTag;
-    }
-    const srcMatch = attrs.match(/\bsrc=["']([^"']+)["']/i);
+    const hasQihangSeamlessAttr = /\bdata-qihang-image=["']seamless["']/i.test(attrs);
+    const srcMatch = attrs.match(/\bsrc=(["'])([^"']+)\1/i);
     const altMatch = attrs.match(/\balt=["']([^"']*)["']/i);
     const titleMatch = attrs.match(/\btitle=["']([^"']*)["']/i);
     const hasSeamlessAttr = /\bdata-seamless(?:\s*=\s*["']?(?:true|1|yes|seamless)["']?)?(?=\s|\/?>|$)/i.test(attrs);
-    if (
-      isSeamlessQihangImage({
-        seamless: hasSeamlessAttr,
-        src: srcMatch?.[1],
-        alt: altMatch?.[1],
-        title: titleMatch?.[1],
-      })
-    ) {
-      return `<img${attrs} data-qihang-image="seamless">`;
+    const isSeamless = hasQihangSeamlessAttr || isSeamlessQihangImage({
+      seamless: hasSeamlessAttr,
+      src: srcMatch?.[2],
+      alt: altMatch?.[1],
+      title: titleMatch?.[1],
+    });
+    if (!isSeamless) {
+      return fullTag;
     }
-    return fullTag;
+    let nextAttrs = attrs;
+    if (srcMatch) {
+      const cleanSrc = stripSeamlessUrlFragment(srcMatch[2]!);
+      if (cleanSrc !== srcMatch[2]) {
+        nextAttrs = nextAttrs.replace(srcMatch[0], `src=${srcMatch[1]}${cleanSrc}${srcMatch[1]}`);
+      }
+    }
+    if (!hasQihangSeamlessAttr) {
+      nextAttrs = `${nextAttrs} data-qihang-image="seamless"`;
+    }
+    return `<img${nextAttrs}>`;
   });
   marked = marked.replace(/<ol\b[^>]*>[\s\S]*?<\/ol>/gi, (list) => {
     let itemIndex = 0;

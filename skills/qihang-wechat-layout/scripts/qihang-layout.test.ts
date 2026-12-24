@@ -8,6 +8,7 @@ import {
   QIHANG_BASE_THEME,
   qihangImageStyle,
   renderQihangHtml,
+  stripSeamlessUrlFragment,
   wrapBracketEmphasisSpans,
 } from "./qihang-layout.ts";
 
@@ -143,6 +144,14 @@ test("ordinary body GIF keeps standard frame while explicit seamless/banner GIF 
   assert.match(seamlessStyle, /border-radius:\s*0/);
   assert.match(seamlessStyle, /background:\s*#FFFFFF/i);
 
+  assert.equal(stripSeamlessUrlFragment("intro-signature.gif#seamless"), "intro-signature.gif");
+  assert.equal(stripSeamlessUrlFragment("opening-banner.gif#qihang-seamless"), "opening-banner.gif");
+  assert.equal(stripSeamlessUrlFragment("ordinary.png"), "ordinary.png");
+  assert.equal(
+    stripSeamlessUrlFragment("https://example.com/a.png#section-1"),
+    "https://example.com/a.png#section-1",
+  );
+
   const rendered = await renderMarkdownDocument([
     "# 标题",
     "",
@@ -159,7 +168,7 @@ test("ordinary body GIF keeps standard frame while explicit seamless/banner GIF 
 
   const html = await renderQihangHtml(rendered);
   const bannerGifTag = html.match(/<img\b[^>]*src="opening-banner\.gif"[^>]*>/)?.[0] || "";
-  const hashGifTag = html.match(/<img\b[^>]*src="hash-banner\.gif#seamless"[^>]*>/)?.[0] || "";
+  const hashGifTag = html.match(/<img\b[^>]*src="hash-banner\.gif"[^>]*>/)?.[0] || "";
   const bodyDemoGifTag = html.match(/<img\b[^>]*src="body-demo\.GIF"[^>]*>/)?.[0] || "";
   const seamlessPngTag = html.match(/<img\b[^>]*src="custom-divider\.png"[^>]*>/)?.[0] || "";
   const regularPngTag = html.match(/<img\b[^>]*src="screenshot\.png"[^>]*>/)?.[0] || "";
@@ -171,6 +180,7 @@ test("ordinary body GIF keeps standard frame while explicit seamless/banner GIF 
 
   assert.match(hashGifTag, /data-qihang-image="seamless"/);
   assert.match(hashGifTag, /border:\s*none/);
+  assert.doesNotMatch(html, /hash-banner\.gif#seamless/);
 
   assert.doesNotMatch(bodyDemoGifTag, /data-qihang-image="seamless"/);
   assert.match(bodyDemoGifTag, /border:\s*1px solid #D9E0EA/i);

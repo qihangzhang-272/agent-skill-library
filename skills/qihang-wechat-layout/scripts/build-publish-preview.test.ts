@@ -42,3 +42,53 @@ test("buildPublishPreview creates a read-only pre-publication QA page", () => {
   assert.doesNotMatch(previewHtml, /data-studio-control/);
   assert.doesNotMatch(previewHtml, /<select\b|<input\b|<button\b/i);
 });
+
+test("buildPublishPreview flags #seamless fragment and unparsed quote title even when file exists", () => {
+  const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "qihang-publish-preview-invalid-src-"));
+  const existingGif = path.join(runDir, "imgs", "intro-signature.gif");
+  fs.mkdirSync(path.dirname(existingGif), { recursive: true });
+  fs.writeFileSync(existingGif, "GIF89a", "utf-8");
+
+  const invalidInputPath = path.join(runDir, "invalid.html");
+  fs.writeFileSync(
+    invalidInputPath,
+    [
+      "<!doctype html><html><head><title>旧错回归样例</title></head>",
+      '<body data-layout-theme="qihang-editorial"><div id="output">',
+      "<h1>标题</h1>",
+      `<img src="imgs/intro-signature.gif#seamless" data-local-path="${existingGif}">`,
+      '<img src="imgs/intro-signature.gif &quot;开篇签条&quot;">',
+      "</div></body></html>",
+    ].join(""),
+    "utf-8",
+  );
+
+  const invalidResult = buildPublishPreview({ inputPath: invalidInputPath });
+  const invalidPreviewHtml = fs.readFileSync(invalidResult.previewPath, "utf-8");
+
+  assert.equal(invalidResult.missingImages.length, 2);
+  for (const item of invalidResult.missingImages) {
+    assert.match(item, /改用 alt 含「开篇签条」/);
+  }
+  assert.match(invalidPreviewHtml, /data-state="warn"[^>]*>断图 2 张/);
+  assert.match(invalidPreviewHtml, /断图 2 张/);
+
+  const cleanInputPath = path.join(runDir, "clean.html");
+  fs.writeFileSync(
+    cleanInputPath,
+    [
+      "<!doctype html><html><head><title>干净样例</title></head>",
+      '<body data-layout-theme="qihang-editorial"><div id="output">',
+      "<h1>标题</h1>",
+      '<img src="imgs/intro-signature.gif" alt="航的杂谈地图｜开篇签条" data-qihang-image="seamless">',
+      "</div></body></html>",
+    ].join(""),
+    "utf-8",
+  );
+
+  const cleanResult = buildPublishPreview({ inputPath: cleanInputPath });
+  const cleanPreviewHtml = fs.readFileSync(cleanResult.previewPath, "utf-8");
+
+  assert.deepEqual(cleanResult.missingImages, []);
+  assert.match(cleanPreviewHtml, /断图 0 张/);
+});

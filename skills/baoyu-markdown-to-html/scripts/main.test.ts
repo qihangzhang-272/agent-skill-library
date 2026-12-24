@@ -255,3 +255,38 @@ test("CLI reports clear error when --layout-module points to missing qihang-wech
     /Missing required skill dependency 'qihang-wechat-layout'/,
   );
 });
+
+test("CLI strips #seamless fragment from local img src and data-local-path while keeping seamless styling", async () => {
+  const root = await makeTempDir("qihang-seamless-hash-strip-");
+  const markdownPath = path.join(root, "article.md");
+  await fs.writeFile(path.join(root, "opening-banner.gif"), "GIF89a", "utf-8");
+  await fs.writeFile(
+    markdownPath,
+    [
+      "# 标题",
+      "",
+      "![航的杂谈地图](opening-banner.gif#seamless)",
+    ].join("\n"),
+    "utf-8",
+  );
+
+  const { stdout } = await execFileAsync(
+    process.execPath,
+    [
+      SCRIPT_PATH,
+      markdownPath,
+      "--theme", "qihang-editorial",
+      "--color", "#2447D8",
+      "--keep-title",
+    ],
+    { cwd: SCRIPT_DIR },
+  );
+
+  const result = JSON.parse(stdout.trim()) as { htmlPath: string };
+  const html = await fs.readFile(result.htmlPath, "utf-8");
+
+  assert.match(html, /src="opening-banner\.gif"/);
+  assert.match(html, /data-qihang-image="seamless"/);
+  assert.match(html, /border:\s*none/);
+  assert.doesNotMatch(html, /#seamless/i);
+});

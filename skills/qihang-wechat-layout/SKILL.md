@@ -37,11 +37,11 @@ description: Single-source “航的杂谈地图” WeChat theme compiler, edito
 ## Personal Style Rule
 
 - `assets/qihang-style-catalog.json` 是个人组件样式与默认值真源；只服务正式渲染，不向预览页提供交互控制。
-- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、极简强调三件套（正文钴蓝粗体、钴蓝波浪下划线、钴蓝方括号）、虚线分隔、有序列表双位编号、无序列表行内对勾、表格极简横线。禁用大片淡蓝高亮块堆砌；按文意搭配，不要求每篇用满组件。
-- 无缝图片规则：仅显式标注无缝/签条角色的图片免除 `1px` 边框与圆角，使用纯白 `#FFFFFF` 无缝融页——支持 `data-qihang-image="seamless"`、`data-seamless`、`#seamless` URL fragment，或 `alt` / `title` 含 `[seamless]` / `seamless` / `开篇签条` / `品牌签条` / `无缝` / `签条`。**普通正文演示 `.gif` 不按后缀一刀切去框**，保持正常带框质感与完整动效。
+- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、极简强调三件套（正文钴蓝粗体、钴蓝波浪下划线、钴蓝方括号）、虚线分隔、有序列表双位编号、无序列表行内对勾、表格极简横线。禁用大片淡蓝高亮块堆砌；按文意搭配，不要求每篇用满组件。波浪线强调须用 `<span data-qihang-emphasis="wave">**...**</span>` 外包完整粗体块（勿将 `<span>` 放入 `**...**` 内以免被 `baoyu-md` 剥离）。
+- 无缝图片规则：仅显式标注无缝/签条角色的图片免除 `1px` 边框与圆角，使用纯白 `#FFFFFF` 无缝融页——统一用 `alt` 触发，例如 `![航的杂谈地图｜开篇签条](../../../brand/intro-motion/intro-signature.gif)`（也兼容已有 HTML 的 `data-qihang-image="seamless"` / `data-seamless`）。**严禁**在本地路径后拼接 `#seamless` 或使用 `baoyu-md` 不支持的 `url "title"` 语法。**普通正文演示 `.gif` 不按后缀一刀切去框**，保持正常带框质感与完整动效。
 - 可切换备选：H1 居中细线、H2 居中栏目、引用衬线大引语。
 - 未确认的组件效果、主题实验、字体滑杆和间距滑杆不进入目录。
-- 开篇品牌签条动效：“航的杂谈地图”文章默认在大标题下方、首段正文上方嵌入 `assets/intro-signature.gif`（`900 × 240`、`20 fps`、`79` 帧、`4.65s`、`hasNetscape=false` 一次优雅定格、全帧纯白 `#FFFFFF` 无框融页，按上述无缝标注规则触发无框样式）；推送微信草稿箱时经 `baoyu-post-to-wechat` 走 `material/add_material?type=image` 永久素材保帧上传，严禁转静图。
+- 开篇品牌签条动效：“航的杂谈地图”文章默认在大标题下方、首段正文上方嵌入 `![航的杂谈地图｜开篇签条](../../../brand/intro-motion/intro-signature.gif)`（`900 × 240`、`20 fps`、`79` 帧、`4.65s`、`hasNetscape=false` 一次优雅定格、全帧纯白 `#FFFFFF` 无框融页）；推送微信草稿箱时经 `baoyu-post-to-wechat` 走 `material/add_material?type=image` 永久素材保帧上传，严禁转静图。
 
 ## Interface
 

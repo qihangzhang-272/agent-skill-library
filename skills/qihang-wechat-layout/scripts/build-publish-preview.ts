@@ -44,11 +44,28 @@ function defaultOutputPath(inputPath: string): string {
   return path.join(path.dirname(inputPath), `${path.basename(inputPath, extension)}.preview.html`);
 }
 
+function extractAttr(tag: string, name: string): string | undefined {
+  const match = tag.match(new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, "i"));
+  return match?.[1] ?? match?.[2];
+}
+
 function imageReferences(tag: string): string[] {
   return [
-    tag.match(/\bdata-local-path\s*=\s*["']([^"']+)["']/i)?.[1],
-    tag.match(/\bsrc\s*=\s*["']([^"']+)["']/i)?.[1],
+    extractAttr(tag, "data-local-path"),
+    extractAttr(tag, "src"),
   ].filter((reference): reference is string => Boolean(reference));
+}
+
+const SEAMLESS_HASH_REGEX = /(?:^|[&,])(?:qihang-)?seamless(?:$|[&,=])/i;
+
+function invalidLocalImageSrcMessage(rawSrc: string): string | undefined {
+  const decodedSrc = decodeHtml(rawSrc).trim();
+  if (!decodedSrc || /^(?:https?:|data:|blob:)/i.test(decodedSrc)) return undefined;
+  const hashIndex = decodedSrc.indexOf("#");
+  const hasSeamlessFragment = hashIndex >= 0 && SEAMLESS_HASH_REGEX.test(decodedSrc.slice(hashIndex + 1));
+  const hasUnparsedQuoteTitle = /["']/.test(decodedSrc) || /&quot;|&#39;|&apos;/i.test(rawSrc);
+  if (!hasSeamlessFragment && !hasUnparsedQuoteTitle) return undefined;
+  return `无效本地图片 src（${decodedSrc}）：改用 alt 含「开篇签条」触发无缝样式，勿在 src 中保留 #seamless 或未拆解引号标题`;
 }
 
 function localImagePath(reference: string, inputDir: string): string | undefined {
@@ -73,6 +90,11 @@ function inspectImages(html: string, inputDir: string): { imageCount: number; mi
   const tags = html.match(/<img\b[^>]*>/gi) || [];
   const missingImages = tags
     .map((tag) => {
+      const rawSrc = extractAttr(tag, "src");
+      if (rawSrc !== undefined) {
+        const invalidMessage = invalidLocalImageSrcMessage(rawSrc);
+        if (invalidMessage) return invalidMessage;
+      }
       const references = imageReferences(tag);
       const localPaths: string[] = [];
       const hasAvailableReference = references.some((reference) => {
@@ -108,7 +130,7 @@ function buildPreviewDocument(inputPath: string, sourceHtml: string): {
     : `断图 ${missingImages.length} 张`;
   const missingDetails = missingImages.length === 0
     ? ""
-    : `<p class="missing">缺失：${missingImages.map((imagePath) => escapeHtml(path.relative(path.dirname(inputPath), imagePath))).join("、")}</p>`;
+    : `<p class="missing">缺失：${missingImages.map((entry) => escapeHtml(path.isAbsolute(entry) ? path.relative(path.dirname(inputPath), entry) : entry)).join("、")}</p>`;
 
   return {
     themeDetected,

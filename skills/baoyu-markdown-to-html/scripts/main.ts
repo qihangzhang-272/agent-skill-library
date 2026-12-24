@@ -206,12 +206,25 @@ export async function convertMarkdown(
     const imageStyle = layoutModule
       ? layoutModule.qihangImageStyle(imageOpts)
       : "display: block; width: 100%; margin: 1.5em auto;";
+    const stripSeamless = (value: string): string => {
+      const fn = (layoutModule as { stripSeamlessUrlFragment?: (s: string) => string } | undefined)
+        ?.stripSeamlessUrlFragment;
+      return fn ? fn(value) : value.replace(/#(?:qihang-)?seamless$/i, "");
+    };
+    const isRemoteSrc = /^(?:https?:|data:|blob:)/i.test((image.originalPath ?? "").trim());
+    const cleanSrc = isSeamless && !isRemoteSrc
+      ? stripSeamless(image.originalPath)
+      : image.originalPath;
+    const isRemoteLocal = /^(?:https?:|data:|blob:)/i.test((resolvedLocalPath ?? "").trim());
+    const cleanLocalPath = isSeamless && resolvedLocalPath && !isRemoteLocal
+      ? stripSeamless(resolvedLocalPath)
+      : resolvedLocalPath;
     const altAttr = image.alt !== undefined
       ? ` alt="${escapeHtmlAttribute(image.alt)}"`
       : "";
     const seamlessAttr = isSeamless ? ' data-qihang-image="seamless"' : "";
-    const imgTag = `<img src="${escapeHtmlAttribute(image.originalPath)}" `
-      + `data-local-path="${escapeHtmlAttribute(resolvedLocalPath)}"${altAttr}${seamlessAttr} `
+    const imgTag = `<img src="${escapeHtmlAttribute(cleanSrc)}" `
+      + `data-local-path="${escapeHtmlAttribute(cleanLocalPath)}"${altAttr}${seamlessAttr} `
       + `style="${imageStyle}">`;
     finalContent = finalContent.replace(image.placeholder, imgTag);
   }

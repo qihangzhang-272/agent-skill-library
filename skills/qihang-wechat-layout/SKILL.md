@@ -32,6 +32,7 @@ description: Apply the confirmed “航的杂谈地图” typography and editori
 - 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、正文钴蓝粗体、淡蓝高亮、钴蓝波浪下划线、虚线分隔、有序列表双位编号、无序列表行内对勾、表格极简横线。按文意搭配，不要求每篇用满组件。
 - 可切换备选：H1 居中细线、H2 居中栏目、引用衬线大引语。
 - 未确认的组件效果、主题实验、字体滑杆和间距滑杆不进入目录。
+- 开篇品牌签条动效：“航的杂谈地图”文章默认在大标题下方、首段正文上方嵌入 `assets/intro-signature.gif`（`900 × 240`、`20 fps`、`79` 帧、`4.65s`、`hasNetscape=false` 一次优雅定格、全帧纯白 `#FFFFFF` 无框融页）；推送微信草稿箱时经 `baoyu-post-to-wechat` 走 `material/add_material?type=image` 永久素材保帧上传，严禁转静图。
 
 ## Interface
 

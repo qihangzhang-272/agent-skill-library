@@ -23,6 +23,16 @@
 
 2026-10-05 已匿名下载，HTTP 200，实际打开；与本篇使用的本地原头像逐字节一致。生成前仍需实际查看下载图片，并作为身份参考传入；仅贴链接或背诵文字描述不能算已加载图像。
 
+## 开篇品牌签条动效原件：跨电脑直接核验复用
+
+- 仓库内路径：`skills/qihang-wechat-layout/assets/intro-signature.gif`
+- 仓库：`qihangzhang-272/agent-skill-library`（`main` 分支）
+- 规格：`900 × 240`、`20 fps`、`79` 帧、`4.65s`（`hasNetscape=false`，一次播放后优雅定格）
+- 1,222,201 字节，GIF。
+- SHA256：`8ad438b24233505ade8e0ba03c7e6072b3a1bb9b155ffca3b72f9020ee5691f0`。
+
+内容为无字匿名动漫 IP 开篇动效，全帧四边纯白 `#FFFFFF` 无框融页，供跨电脑直接核验与复用。推送微信公众号草稿箱时必须经 `baoyu-post-to-wechat` 走 `material/add_material?type=image` 永久素材保帧上传，严禁转静图；对外文章仍只保留正文所需引用与匿名边界。
+
 ## 当前 PPT 风格与素材方法
 
 项目：[AI Native Teaching Kit](https://github.com/qihangzhang-272/ai-native-teaching-kit)。本次已确认采用原版 [v1.1.0](https://github.com/qihangzhang-272/ai-native-teaching-kit/releases/tag/v1.1.0)，提交 `a0082440e7c78e28ac9949973ad00d801b1e81c6`；不混入 v1.0.0 重绘版。

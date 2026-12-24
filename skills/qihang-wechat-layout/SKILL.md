@@ -41,6 +41,7 @@ description: Single-source “航的杂谈地图” WeChat theme compiler, edito
 - 无缝图片规则：仅显式标注无缝/签条角色的图片免除 `1px` 边框与圆角，使用纯白 `#FFFFFF` 无缝融页——支持 `data-qihang-image="seamless"`、`data-seamless`、`#seamless` URL fragment，或 `alt` / `title` 含 `[seamless]` / `seamless` / `开篇签条` / `品牌签条` / `无缝` / `签条`。**普通正文演示 `.gif` 不按后缀一刀切去框**，保持正常带框质感与完整动效。
 - 可切换备选：H1 居中细线、H2 居中栏目、引用衬线大引语。
 - 未确认的组件效果、主题实验、字体滑杆和间距滑杆不进入目录。
+- 开篇品牌签条动效：“航的杂谈地图”文章默认在大标题下方、首段正文上方嵌入 `assets/intro-signature.gif`（`900 × 240`、`20 fps`、`79` 帧、`4.65s`、`hasNetscape=false` 一次优雅定格、全帧纯白 `#FFFFFF` 无框融页，按上述无缝标注规则触发无框样式）；推送微信草稿箱时经 `baoyu-post-to-wechat` 走 `material/add_material?type=image` 永久素材保帧上传，严禁转静图。
 
 ## Interface
 

@@ -50,4 +50,14 @@ jobs:
           sudo chmod 4755 .asl-harness-runtime/desktop/node_modules/electron/dist/chrome-sandbox
 
       - name: Validate Mode-native Environment
+        run: asl-harness workspace.validate --workspace .
+
+      - name: 用离线渲染器检查图表
+        env:
+          ASL_HARNESS_MERMAID_MODE: electron
         run: xvfb-run -a asl-harness workspace.validate --workspace .
+
+      - name: 核对已提交的能力目录
+        run: |
+          asl-harness workspace.view.sync --workspace .
+          git diff --exit-code -- WORKSPACE.md

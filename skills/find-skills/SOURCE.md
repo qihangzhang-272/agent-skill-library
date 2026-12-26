@@ -1,9 +1,10 @@
 # Source
 
 - Origin: https://github.com/vercel-labs/skills
-- Upstream ref: v1.7.0
-- Upstream commit: 7407f3893ad4dceab546ac002c3ef806e4000c73
+- Upstream ref: v1.12.2
+- Upstream commit: 248fea646fa7fdc2ebee05b7c083550047bc884b
 - Source path: skills/find-skills
-- Reviewed: 2026-10-03
-- Method: complete inert files from pinned original upstream; no scripts, installers, hooks or binaries executed.
+- Reviewed: 2026-12-22
+- Method: complete official skill and license verified against Git blobs; no CLI installer or external workflow executed.
 - Scope: standalone Skill; no Mode membership or architecture edits.
+- Previous package: v1.12.1 (fbf1a44bbc4ba991ba6efdba08580f82dbbb8c75)

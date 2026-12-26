@@ -13,14 +13,12 @@
 </p>
 
 <p align="center">
-  60 local Skills organized into 4 isolated work Modes, ready to project into Codex, Claude Code, and DeepSeek Harness.
+  Organize local Skills by task and use them in Codex, Claude Code, and DeepSeek Harness.
 </p>
 
 <p align="center">
   <a href="https://github.com/qihangzhang-272/agent-skill-library/stargazers"><img src="https://img.shields.io/github/stars/qihangzhang-272/agent-skill-library?style=for-the-badge&logo=github&color=F5C542" alt="GitHub Stars"></a>
   <a href="https://github.com/qihangzhang-272/asl-harness"><img src="https://img.shields.io/badge/powered_by-ASL_Harness-3159D4?style=for-the-badge" alt="Powered by ASL Harness"></a>
-  <img src="https://img.shields.io/badge/60-Skills-16A34A?style=for-the-badge" alt="60 Skills">
-  <img src="https://img.shields.io/badge/4-Modes-EA580C?style=for-the-badge" alt="4 Modes">
 </p>
 
 <p align="center">
@@ -144,7 +142,7 @@ Changing `host-id` to `claude-code` or `deepseek-harness` generates the correspo
 
 ## What's Inside
 
-The repository currently contains 60 formal Skills and 4 business Modes. Mode counts overlap: a general research, charting, or valuation capability may be selected by several Modes, while its active source remains unique.
+See [WORKSPACE.md](WORKSPACE.md) for the current Skill count and Mode membership. Several Modes can use the same Skill, so each Skill directory counts once. Downloads contain a fixed snapshot that may differ from this branch.
 
 | Capability group | Representative capabilities | Purpose |
 | --- | --- | --- |
@@ -164,11 +162,11 @@ A Mode is a broad working state, not a Domain label or fixed Workflow. It change
 
 ```mermaid
 flowchart TB
-    POOL["60 formal Skills<br/>One source each"]
-    CREATOR["Creator Studio<br/>19 Skills"]
-    PRODUCT["Product Lab<br/>6 Skills"]
-    INVESTMENT["Investment Desk<br/>13 Skills"]
-    CAPITAL["Capital Markets Desk<br/>10 Skills"]
+    POOL["Skill library"]
+    CREATOR["Creator Studio"]
+    PRODUCT["Product Lab"]
+    INVESTMENT["Investment Desk"]
+    CAPITAL["Capital Markets Desk"]
     HOST["Current Host<br/>One active Mode projection at a time"]
 
     POOL --> CREATOR
@@ -190,7 +188,7 @@ flowchart TB
 
 ### Creator Studio
 
-Built for Chinese long-form content and WeChat public-account work. It brings research, AI product analysis, author voice, editing, visual storytelling, illustration, typography, HTML, and publishing preparation into one context without also loading valuation, diligence, and capital-markets templates.
+Use Creator Studio for research, author interviews, editing, illustrations, layout, and publication prep for long-form Chinese writing and WeChat. Switch to Product Lab for a dedicated AI product analysis.
 
 Typical work includes:
 
@@ -254,18 +252,7 @@ If you do not perform investment research, remove the Mode and, after confirming
 
 Use the Harness CLI to update membership and categories in `modes/<mode-id>/mode.yaml` and Mermaid organization in `MODE.md`. Write only after validation, then update Host projections when needed. Harness resolves dependency Skills without repeating them as roots. Organize Modes by default; an Agent must obtain explicit user consent before editing Skill instructions, descriptions, scripts or material.
 
-```yaml
-apiVersion: asl-wep/v0.3.0
-kind: ModeProjection
-metadata:
-  id: creator-studio
-spec:
-  skills:
-    - topic-research-deposition
-    - public-account-writing-style
-    - editorial-visual-storytelling
-    - qihang-wechat-layout
-```
+See the [working Creator Studio configuration](modes/creator-studio/mode.yaml) and [its companion guide](modes/creator-studio/MODE.md). ASL-WEP v0.4 uses `shared` and `workflows`. Existing Modes may keep `paradigms` in place of `workflows`. Use only one of these two keys per Mode. Desktop 0.5.19 requires the older spelling.
 
 ### Add an External Skill
 
@@ -365,7 +352,7 @@ agent-skill-library/
 | | [ASL Harness](https://github.com/qihangzhang-272/asl-harness) | Agent Skill Library |
 | --- | --- | --- |
 | Purpose | Blank Harness for creating and maintaining personal Environments | Filled reference Environment that can run immediately |
-| Includes | CLI, constraints, Host Adapters, Hooks, and minimal examples | 60 formal Skills, 4 Modes, and provenance records |
+| Includes | CLI, constraints, Host Adapters, Hooks, and minimal examples | Skills, Modes, and provenance records |
 | How to start | Build the capability library from scratch | Fork, run, then prune and cultivate |
 | What drives change | Protocol, validation, or Host integration changes | Real Cases, external capabilities, and explicit user feedback |
 
@@ -381,7 +368,7 @@ No. Keep one, remove three, or create entirely different Modes. A Mode should co
 </details>
 
 <details>
-<summary><strong>Why not install all 60 Skills globally?</strong></summary>
+<summary><strong>Why not install all Skills globally?</strong></summary>
 
 A global installation makes every capability a discovery candidate. A Mode narrows the capability surface by context before the Host performs specific Skill recall, which scales better for a growing personal library.
 

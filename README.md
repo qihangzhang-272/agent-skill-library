@@ -13,14 +13,12 @@
 </p>
 
 <p align="center">
-  60 个本地 Skill，组织成 4 个相互隔离的工作 Mode，可投影到 Codex、Claude Code 与 DeepSeek Harness。
+  按工作场景组织本地 Skill，可在 Codex、Claude Code 与 DeepSeek Harness 中使用。
 </p>
 
 <p align="center">
   <a href="https://github.com/qihangzhang-272/agent-skill-library/stargazers"><img src="https://img.shields.io/github/stars/qihangzhang-272/agent-skill-library?style=for-the-badge&logo=github&color=F5C542" alt="GitHub Stars"></a>
   <a href="https://github.com/qihangzhang-272/asl-harness"><img src="https://img.shields.io/badge/powered_by-ASL_Harness-3159D4?style=for-the-badge" alt="Powered by ASL Harness"></a>
-  <img src="https://img.shields.io/badge/60-Skills-16A34A?style=for-the-badge" alt="60 Skills">
-  <img src="https://img.shields.io/badge/4-Modes-EA580C?style=for-the-badge" alt="4 Modes">
 </p>
 
 <p align="center">
@@ -142,7 +140,7 @@ asl-harness host.verify \
 
 ## What's Inside
 
-当前仓库包含 60 个正式 Skill 和 4 个业务 Mode。Skill 数量与 Mode 能力面并不相加：一项通用研究、图表或估值能力可以被多个 Mode 显式选择，但活动真源始终只有一份。
+当前技能总数和各 Mode 的成员见 [WORKSPACE.md](WORKSPACE.md)。多个 Mode 可以共用同一项技能，统计时按技能目录去重。下载包保留发行时的内容，可能与当前分支不同。
 
 | 能力组 | 代表能力 | 用来解决什么 |
 | --- | --- | --- |
@@ -162,11 +160,11 @@ Mode 是一种广域工作状态，不是 Domain 标签，也不是固定 Workfl
 
 ```mermaid
 flowchart TB
-    POOL["60 个正式 Skill<br/>每项只保存一份"]
-    CREATOR["Creator Studio<br/>19 Skills"]
-    PRODUCT["Product Lab<br/>6 Skills"]
-    INVESTMENT["Investment Desk<br/>13 Skills"]
-    CAPITAL["Capital Markets Desk<br/>10 Skills"]
+    POOL["正式技能库"]
+    CREATOR["Creator Studio"]
+    PRODUCT["Product Lab"]
+    INVESTMENT["Investment Desk"]
+    CAPITAL["Capital Markets Desk"]
     HOST["当前 Host<br/>一次只进入一个 Mode 的投影"]
 
     POOL --> CREATOR
@@ -188,7 +186,7 @@ flowchart TB
 
 ### Creator Studio
 
-面向中文长内容和微信公众号工作。它把素材研究、AI 产品分析、作者表达、编辑、视觉叙事、配图、排版、HTML 和发布准备放进同一工作场，但不会同时加载估值、尽调和资本市场模板。
+面向中文长内容和微信公众号工作，覆盖素材研究、作者采访、编辑、配图、排版和发布准备。需要专门拆解 AI 产品时，切换到 Product Lab。
 
 典型任务包括：
 
@@ -254,18 +252,7 @@ clone 或 Fork 以后，可以从下面几种修改开始。
 
 通过 Harness CLI 修改 `modes/<mode-id>/mode.yaml` 的成员和分类，以及 `MODE.md` 的 Mermaid 组织图；实际校验通过后写入，再按需更新宿主投影。Mode 不需要重复列出依赖 Skill，Harness 会解析闭包。默认只组织 Mode；修改 Skill 正文、说明、脚本或资料前，Agent 必须先取得用户明确同意。
 
-```yaml
-apiVersion: asl-wep/v0.3.0
-kind: ModeProjection
-metadata:
-  id: creator-studio
-spec:
-  skills:
-    - topic-research-deposition
-    - public-account-writing-style
-    - editorial-visual-storytelling
-    - qihang-wechat-layout
-```
+请参照 [Creator Studio 的有效配置](modes/creator-studio/mode.yaml) 和[配套说明](modes/creator-studio/MODE.md)。ASL-WEP v0.4 使用 `shared` 和 `workflows` 组织技能。现有的 `paradigms` 仍然有效，同一份配置只能使用这两个工作流字段中的一个。桌面包 0.5.19 仅识别旧写法。
 
 ### Add an External Skill
 
@@ -365,7 +352,7 @@ agent-skill-library/
 | | [ASL Harness](https://github.com/qihangzhang-272/asl-harness) | Agent Skill Library |
 | --- | --- | --- |
 | 定位 | 创建和维护个人 Environment 的空白 Harness | 已装填、可以直接运行的参考 Environment |
-| 内容 | CLI、约束、Host Adapter、Hook 和最小示例 | 60 个正式 Skill、4 个 Mode 与来源记录 |
+| 内容 | CLI、约束、Host Adapter、Hook 和最小示例 | 正式 Skill、Mode 与来源记录 |
 | 使用方式 | 从零建立自己的能力库 | Fork 后先使用，再裁剪和培养 |
 | 变化来源 | 协议、校验或宿主接入变化 | 真实 Case、外部能力与用户明确反馈 |
 
@@ -381,7 +368,7 @@ agent-skill-library/
 </details>
 
 <details>
-<summary><strong>为什么不把 60 个 Skill 全局安装？</strong></summary>
+<summary><strong>为什么不全局安装所有 Skill？</strong></summary>
 
 全局安装让所有能力同时进入宿主的发现候选。Mode 先根据场景收窄能力面，再让宿主做具体 Skill 召回，更适合长期增长的技能库。
 

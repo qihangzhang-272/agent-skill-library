@@ -146,13 +146,13 @@ See [WORKSPACE.md](WORKSPACE.md) for the current Skill count and Mode membership
 
 | Capability group | Representative capabilities | Purpose |
 | --- | --- | --- |
-| Research and source material | web research, known-content archiving, topic deposition, public-account corpus research | Build a reviewable fact and material base from public sources |
-| Writing and editing | public-account writing, Markdown formatting, personal typography, HTML conversion | Turn research into readable, publishable long-form content |
-| Visual communication | covers, illustrations, comics, infographics, architecture diagrams, image generation and compression | Reduce the cognitive load of complex ideas through visual structure |
+| Research and source material | real-time web research, public-account corpus research, plus archiving & topic deposition (Product Lab) | Gather real-time public facts or build reviewable research bases |
+| Writing and editing | Chinese de-AI-flavor polishing, personal WeChat typography, HTML conversion | Preserve author voice and compile finished drafts into publish-ready WeChat HTML |
+| Visual communication | light visual principles & Qihang IP avatar truth, webpage screenshots, direct covers, optional illustrations/comics, image gen/compression, plus Product Lab diagrams/infographics | Reduce cognitive load with first-hand screenshots and light visuals |
 | AI product analysis | mechanism, business model, data-product, and narrative analysis | Explain what an AI product is, why it may work, and what matters |
 | Private-market investing | market, competition, unit economics, scorecards, valuation, DD, IC memos | Provide a complete professional surface from facts to committee material |
 | Public markets | company profiles, financial models, valuation, coverage, capital-markets deliverables | Support listed-company and capital-markets research |
-| Publishing and distribution | WeChat publishing and X content cards | Convert finished content into channel-ready artifacts |
+| Publishing and distribution | WeChat Official Account draft & image-text delivery (with synchronized X long-form prep) | Convert finished content into channel-ready artifacts |
 
 All formal capabilities live under [`skills/`](skills/). The current human- and Agent-readable catalog is [`WORKSPACE.md`](WORKSPACE.md).
 
@@ -188,15 +188,15 @@ flowchart TB
 
 ### Creator Studio
 
-Use Creator Studio for research, author interviews, editing, illustrations, layout, and publication prep for long-form Chinese writing and WeChat. Switch to Product Lab for a dedicated AI product analysis.
+Built for streamlined Chinese long-form writing and WeChat Official Account publishing around the formula: strong title + opening brand GIF signature + minimalist emphasis + first-hand webpage screenshots + direct cover generation and draft delivery. Switch to Product Lab for dedicated AI product analysis or heavy research deposition.
 
 Typical work includes:
 
-- turning a product, paper, interview, or industry change into a long-form article;
-- collecting public material with reviewable evidence;
-- designing covers, illustrations, comics, and infographics;
-- assembling Markdown into WeChat-compatible HTML;
-- entering the publishing stage after user confirmation.
+- running real-time public research to enrich discussion and layout materials (without heavy archival ceremony);
+- polishing author-led drafts invisibly with `humanizer-zh` while preserving author voice;
+- curating real webpage screenshots first and generating Qihang-style covers directly with WeChat 2.35:1 / 1:1 safe-zone rules;
+- compiling WeChat-compatible HTML with single-source typography and dual-width (677px / 375px) previews;
+- submitting WeChat drafts or image-text posts via API / remote API after explicit authorization.
 
 ### Product Lab
 

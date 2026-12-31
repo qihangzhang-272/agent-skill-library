@@ -29,17 +29,29 @@
 - **正文边界**：严禁在常规公众号长文正文插入 AI 科普漫画；结尾不做卡通名片式尾卡。
 - **低频按需与暂挂**：`reference-video-analysis`（参考视频拆解）与 `baoyu-article-illustrator`（极少数概念插图）均为低频按需；`baoyu-comic` 暂挂待定、独立可选，不进常规长文主链。
 
-### 4. 排版真源与双平台交付
+### 4. 排版真源、3:4 多风格贴图与双平台交付
 
-- **极简强调三件套**：收口为**钴蓝粗体、钴蓝波浪下划线、钴蓝方括号**，下线大片淡蓝高亮块；由 `qihang-wechat-layout`（主题 `qihang-editorial`、主色 `#2447D8`）单真源编译正式 HTML 与 `677px / 375px` 只读预览。
+- **极简强调三件套与禁表格**：收口为**钴蓝粗体、钴蓝波浪下划线、钴蓝方括号**，下线大片淡蓝高亮块；**公众号长文禁用 Markdown 表格**（改用编号分点、清单、对比句式或实拍/结构图），正文非无缝配图须配合居中灰字底部图注（`12.5px`、`#64748B`）或紧邻正文明确解析。由 `qihang-wechat-layout`（主题 `qihang-editorial`、主色 `#2447D8`）单真源编译正式 HTML，并经 `audit-wechat-html.mjs` 门禁与 `677px / 375px` 只读预览验收。
 - **开篇品牌签条动效**：复用 `qihang-wechat-layout/assets/intro-signature.gif`（`900 × 240`、一次定格、纯白无框融页）置于大标题下、首段正文上；压缩默认跳过 `.gif`，微信 API / 远程 API 豁免 `<=10MB` 的 `.gif`。
-- **底层转换与交付**：`baoyu-markdown-to-html` 底层衔接 `qihang-wechat-layout` 与 `baoyu-post-to-wechat`；双宽预览验收通过并获当轮明确授权后提交草稿/贴图，同步准备公众号与 X 完整长图文（不自动压缩为 280 字短帖）。
+- **3:4 贴图卡片多风格路由（`qihang-editorial-cards`）**：`qihang-editorial-cards` 采用多风格预设路由器架构（`presets/registry.json` + `presets/<style-id>/`），首个定型沉淀的预设为 **`magazine-editorial-d`**（纯白开放纸面 + 暖黄单色荧光划词 + 每页至多 1 张矢量图解与图注 + 双栏无框正文/目录 + 右上角启航 IP 虚线箭头点缀），后续新增风格只需接入新预设目录与注册项，无需重写门禁脚本。
+- **完整全尺寸交付契约**：本地 HTML、双宽预览与 3:4 贴图卡片交付时，必须提供**可直接查看的完整全尺寸成品入口**，严禁用裁剪缩略图遮盖真实全貌。
+- **底层转换与交付**：`baoyu-markdown-to-html` 底层衔接 `qihang-wechat-layout` 与 `baoyu-post-to-wechat`；门禁与双宽预览验收通过并获当轮明确授权后提交草稿/贴图，同步准备公众号与 X 完整长图文（不自动压缩为 280 字短帖）。
+
+## `/correct` 规则 → 物理执行层对照表
+
+| 规则（已编码防复发） | 物理执行层（可移植 Skill 自包含脚本） |
+| :--- | :--- |
+| 公众号长文禁用 Markdown 表格（`<table>`） | `skills/qihang-wechat-layout/scripts/audit-wechat-html.mjs`（`forbid-html-table`）+ `build-publish-preview.ts` 质检胶囊 |
+| 正文非无缝配图须有底部图注或紧邻正文解析（极简头图强配图注） | `skills/qihang-wechat-layout/scripts/audit-wechat-html.mjs`（`image-caption-and-context`）+ `qihang-layout.ts` 图注内联样式 + `build-publish-preview.ts` |
+| 3:4 贴图禁卡片套卡片、禁正文框墙、禁彩虹多色卡片与左侧装饰竖条、禁 `1200×1600` 溢出 | `skills/qihang-editorial-cards/scripts/audit-card-layout.mjs`（消费 `presets/<style-id>/preset.json`，默认 `magazine-editorial-d`） |
+| 网页实拍截图拒纯字墙与泛首页、保横屏高宽比与元数据一致 | `skills/editorial-screenshot-curation/scripts/audit-screenshot.mjs` |
 
 ## 技能分层总览
 
-1. **日常主链（6 项）**：`humanizer-zh` → `editorial-visual-storytelling` → `editorial-screenshot-curation` + `baoyu-cover-image` → `qihang-wechat-layout` → `baoyu-post-to-wechat`。
-2. **通用与底层底座（5 项，`shared`）**：`agent-reach`、`wechat-account-corpus-research`、`baoyu-image-gen`、`baoyu-compress-image`、`baoyu-markdown-to-html`。
-3. **低频按需与暂挂（3 项）**：`reference-video-analysis`、`baoyu-article-illustrator`、`baoyu-comic`。
+1. **公众号长文主链（6 项）**：`humanizer-zh` → `editorial-visual-storytelling` → `editorial-screenshot-curation` + `baoyu-cover-image` → `qihang-wechat-layout` → `baoyu-post-to-wechat`。
+2. **3:4 杂志手记贴图多风格路由（3 项，复用 IP 与交付节点）**：`editorial-visual-storytelling` → `qihang-editorial-cards` → `baoyu-post-to-wechat`。
+3. **通用与底层底座（5 项，`shared`）**：`agent-reach`、`wechat-account-corpus-research`、`baoyu-image-gen`、`baoyu-compress-image`、`baoyu-markdown-to-html`。
+4. **低频按需与暂挂（3 项）**：`reference-video-analysis`、`baoyu-article-illustrator`、`baoyu-comic`。
 
 ## 开始前需要确认
 
@@ -62,6 +74,17 @@ skill_editorial_visual_storytelling -->|"启航风格与 2.35:1/1:1 安全区封
 skill_editorial_screenshot_curation -->|"实拍证据图并入单真源排版"| skill_qihang_wechat_layout
 skill_baoyu_cover_image -->|"封面定稿并入双宽预览"| skill_qihang_wechat_layout
 skill_qihang_wechat_layout -->|"经 677/375 双宽预览验收后交付草稿"| skill_baoyu_post_to_wechat
+```
+
+## 3:4 杂志手记贴图（多风格路由）
+
+```mermaid
+flowchart LR
+skill_editorial_visual_storytelling["轻视觉原则与启航 IP 真源"]
+skill_qihang_editorial_cards["3:4 杂志手记贴图（多风格路由）"]
+skill_baoyu_post_to_wechat["公众号草稿与贴图交付"]
+skill_editorial_visual_storytelling -->|"提供启航 IP 角标原件与视觉红线，按风格预设路由生成 3:4 卡片"| skill_qihang_editorial_cards
+skill_qihang_editorial_cards -->|"过 audit-card-layout.mjs 门禁并交付完整全尺寸贴图后，经当轮授权发布"| skill_baoyu_post_to_wechat
 ```
 
 ## 低频按需与暂挂能力

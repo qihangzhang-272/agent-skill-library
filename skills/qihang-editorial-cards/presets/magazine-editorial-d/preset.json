@@ -1,0 +1,83 @@
+{
+  "id": "magazine-editorial-d",
+  "name": "杂志手记风 D（纯白纸面克制版）",
+  "status": "settled",
+  "description": "Benchmark D (2026-12-31): pure open white paper magazine editorial layout with single warm-yellow highlighter mark, at most one top-level vector diagram with caption, open-paper two-column prose/index separated by hairline rules, and top-right Qihang IP spot with hand-drawn dashed arrow.",
+  "canvas": {
+    "width": 1200,
+    "height": 1600,
+    "aspectRatio": "3:4"
+  },
+  "layoutRules": {
+    "maxCardNestingDepth": 1,
+    "forbidProseCardWalls": true,
+    "maxProseCardContainers": 0,
+    "maxPrimaryDiagramsPerPage": 1,
+    "diagramCaptionRequired": true,
+    "diagramCaptionPattern": "^图\\s*\\d+(?:\\.\\d+)?",
+    "maxTintedSurfaceRatio": 0.22,
+    "forbidLeftAccentStripe": true
+  },
+  "palette": {
+    "paper": [
+      "#ffffff",
+      "#fdfdfd",
+      "#fafafa"
+    ],
+    "neutralBorderOrSubtle": [
+      "#f8fafc",
+      "#f3f4f6",
+      "#f4f5f7",
+      "#e5e7eb",
+      "#d1d5db",
+      "#cbd5e1",
+      "#9ca3af",
+      "#6b7280",
+      "#4b5563",
+      "#374151",
+      "#1f2329",
+      "#111827",
+      "#000000"
+    ],
+    "highlightMarker": [
+      "#fce373",
+      "#fde68a",
+      "#fef08a",
+      "#fff099",
+      "#ffe580",
+      "#fde047"
+    ],
+    "diagramSemanticAccents": [
+      "#2447d8",
+      "#eff6ff",
+      "#dbeafe",
+      "#dc2626",
+      "#fef2f2",
+      "#fee2e2",
+      "#fef9c3",
+      "#fef3c7",
+      "#1e293b",
+      "#475569",
+      "#64748b"
+    ],
+    "maxNeutralSaturation": 0.14,
+    "forbiddenProseSurfaceHues": [
+      "green",
+      "teal",
+      "cyan",
+      "blue",
+      "purple",
+      "violet",
+      "pink",
+      "red",
+      "orange",
+      "amber"
+    ]
+  },
+  "ipSpot": {
+    "required": true,
+    "corner": "top-right",
+    "sourceSkill": "editorial-visual-storytelling",
+    "arrowStyle": "hand-drawn-dashed-curve"
+  }
+}

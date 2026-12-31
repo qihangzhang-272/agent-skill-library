@@ -148,7 +148,7 @@ See [WORKSPACE.md](WORKSPACE.md) for the current Skill count and Mode membership
 | --- | --- | --- |
 | Research and source material | real-time web research, public-account corpus research, plus archiving & topic deposition (Product Lab) | Gather real-time public facts or build reviewable research bases |
 | Writing and editing | Chinese de-AI-flavor polishing, personal WeChat typography, HTML conversion | Preserve author voice and compile finished drafts into publish-ready WeChat HTML |
-| Visual communication | light visual principles & Qihang IP avatar truth, webpage screenshots, direct covers, optional illustrations/comics, image gen/compression, plus Product Lab diagrams/infographics | Reduce cognitive load with first-hand screenshots and light visuals |
+| Visual communication | light visual principles & Qihang IP avatar truth, webpage screenshots, direct covers, 3:4 multi-style editorial cards, optional illustrations/comics, image gen/compression, plus Product Lab diagrams/infographics | Reduce cognitive load with first-hand screenshots, restrained editorial cards, and light visuals |
 | AI product analysis | mechanism, business model, data-product, and narrative analysis | Explain what an AI product is, why it may work, and what matters |
 | Private-market investing | market, competition, unit economics, scorecards, valuation, DD, IC memos | Provide a complete professional surface from facts to committee material |
 | Public markets | company profiles, financial models, valuation, coverage, capital-markets deliverables | Support listed-company and capital-markets research |
@@ -195,7 +195,8 @@ Typical work includes:
 - running real-time public research to enrich discussion and layout materials (without heavy archival ceremony);
 - polishing author-led drafts invisibly with `humanizer-zh` while preserving author voice;
 - curating real webpage screenshots first and generating Qihang-style covers directly with WeChat 2.35:1 / 1:1 safe-zone rules;
-- compiling WeChat-compatible HTML with single-source typography and dual-width (677px / 375px) previews;
+- compiling WeChat-compatible HTML with single-source typography, centered captions, portable no-table/caption gates, and dual-width (677px / 375px) previews;
+- generating 3:4 editorial image-text cards via a multi-style preset router (starting with `magazine-editorial-d`) and enforcing card layout gates;
 - submitting WeChat drafts or image-text posts via API / remote API after explicit authorization.
 
 ### Product Lab

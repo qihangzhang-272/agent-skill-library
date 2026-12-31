@@ -1,0 +1,34 @@
+{
+  "schemaVersion": "1.0",
+  "defaultPreset": "magazine-editorial-d",
+  "extensibility": {
+    "howToAddPreset": "Create presets/<new-style-id>/ containing preset.json, tokens.css, and a gate-passing template-reference.html, then append an entry to presets[]. No changes to scripts/audit-card-layout.mjs are required.",
+    "requiredPresetFiles": [
+      "preset.json",
+      "tokens.css",
+      "template-reference.html"
+    ]
+  },
+  "presets": [
+    {
+      "id": "magazine-editorial-d",
+      "name": "杂志手记风 D（纯白纸面克制版）",
+      "status": "settled",
+      "summary": "纯白开放纸面 + 暖黄单色荧光划词 + 顶层单张矢量图解与图注 + 双栏无框正文/首字下沉/细线目录 + 右上角启航 IP 虚线箭头点缀。",
+      "routeSignals": [
+        "技术拆解",
+        "长文精华手记",
+        "杂志风",
+        "白纸手记",
+        "风格 D",
+        "默认微信贴图"
+      ],
+      "presetDir": "presets/magazine-editorial-d",
+      "entryFiles": {
+        "contract": "preset.json",
+        "tokens": "tokens.css",
+        "reference": "template-reference.html"
+      }
+    }
+  ]
+}

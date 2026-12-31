@@ -231,6 +231,36 @@ export function wrapBracketEmphasisSpans(
   return result;
 }
 
+function annotateImageCaptions(contentHtml: string): string {
+  // Automatically tag a short italic paragraph immediately following a non-seamless image block
+  // (`<p><img ...></p>` or `<figure><img ...>...</figure>`) as a WeChat-compatible bottom caption.
+  return contentHtml.replace(
+    /((?:<p\b[^>]*>\s*<img\b([^>]*)>\s*<\/p>|<figure\b[^>]*>[\s\S]*?<img\b([^>]*)>[\s\S]*?<\/figure>)\s*)(<p\b([^>]*)>\s*<(?:em|i)\b[^>]*>([\s\S]*?)<\/(?:em|i)>\s*<\/p>)/gi,
+    (
+      fullMatch,
+      imageBlock: string,
+      pImgAttrs: string | undefined,
+      figImgAttrs: string | undefined,
+      _captionPara: string,
+      pAttrs: string,
+      emInner: string,
+    ) => {
+      const imgAttrs = pImgAttrs || figImgAttrs || "";
+      if (/\bdata-qihang-image=["']seamless["']/i.test(imgAttrs)) {
+        return fullMatch;
+      }
+      if (/\bdata-qihang-caption=/i.test(pAttrs)) {
+        return fullMatch;
+      }
+      const plainText = emInner.replace(/<[^>]+>/g, "").trim();
+      if (plainText.length === 0 || plainText.length > 240) {
+        return fullMatch;
+      }
+      return `${imageBlock}<p${pAttrs} data-qihang-caption="true">${emInner}</p>`;
+    },
+  );
+}
+
 function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog): string {
   const h1 = defaultVariant(catalog, "h1");
   const h2 = defaultVariant(catalog, "h2");
@@ -275,6 +305,7 @@ function injectDefaultMarkers(contentHtml: string, catalog: QihangStyleCatalog):
     }
     return `<img${nextAttrs}>`;
   });
+  marked = annotateImageCaptions(marked);
   marked = marked.replace(/<ol\b[^>]*>[\s\S]*?<\/ol>/gi, (list) => {
     let itemIndex = 0;
     return list.replace(
@@ -336,7 +367,7 @@ function buildQihangCss(
   const divider = defaultVariant(catalog, "divider");
   const ordered = defaultVariant(catalog, "ordered-list");
   const unordered = defaultVariant(catalog, "unordered-list");
-  const table = defaultVariant(catalog, "table");
+  const caption = defaultVariant(catalog, "caption");
   return `
 body {
   margin: 0;
@@ -505,33 +536,19 @@ body {
   border-radius: 0;
   background: ${tokens.canvas};
 }
-#output figcaption, #output .md-figcaption {
-  margin: 0 auto 26px;
-  color: ${tokens.muted};
-  font-size: 13px;
-  line-height: 1.65;
-  text-align: center;
+#output figcaption,
+#output .md-figcaption,
+#output p[data-qihang-caption="true"],
+#output div[data-qihang-caption="true"],
+#output [data-qihang-caption="true"] {
+  ${resolveVariantStyle(caption.style, config, accent)}
+  letter-spacing: 0.01em;
 }
-#output table {
-  margin: 0 0 26px;
-  table-layout: fixed;
-  font-size: 14px;
-  ${resolveVariantStyle(table.style, config, accent)}
-}
-#output th, #output td {
-  padding: 10px 11px;
-  border: none;
-  border-bottom: 1px solid ${tokens.border};
-  color: ${tokens.body};
-  line-height: 1.65;
-  text-align: left;
-  vertical-align: top;
-  word-break: break-word;
-  overflow-wrap: anywhere;
-}
-#output th {
-  font-weight: 700;
-  ${resolveVariantStyle(table.accentStyle, config, accent)}
+#output [data-qihang-caption="true"] em,
+#output [data-qihang-caption="true"] i {
+  color: inherit;
+  font-style: normal;
+  text-decoration: none;
 }
 #output hr {
   ${resolveVariantStyle(divider.style, config, accent)}

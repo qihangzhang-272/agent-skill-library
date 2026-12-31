@@ -17,7 +17,7 @@
 
 ### 状态摘要
 
-- 正式业务 Skills：37
+- 正式业务 Skills：38
 - 业务 Modes：4
 - 确定性提醒：无
 
@@ -55,6 +55,7 @@
 - `investment-visual-report`：Use when turning a completed investment IC memo into a polished, single-file HTML visual research report (投资研报/可视化研报/IC memo 可视化/前端展示/网页版研报). Triggers whenever the user wants to visualize, present, or make a webpage/HTML out of investment analysis — scorecards, valuation, competitive landscape, DD, bull/base/bear scenarios. This is the visual-report node of the investment chain; it consumes the memo's text, never re-researches. Always use this skill for investment report visualization so the house style stays consistent.
 - `known-content-archive`：Retrieve and archive explicit URLs, local files, URL lists, or precisely named collections as immutable local source packages. Use when the user already knows what should be preserved; do not use for open-ended discovery, recommendations, account crawling, or private collections without current-turn authorization.
 - `public-equity-coverage-writer`：Use when the user needs an institutional public-equity initiating-coverage report, stock rating and price target, or final equity-research report assembled from completed research, model, valuation, thesis, and chart handoffs. Do not use for private-company IC memos or to perform upstream research and modeling inside the writer.
+- `qihang-editorial-cards`：Multi-style preset router and layout quality gate for 3:4 (1200x1600) WeChat image-text and social editorial knowledge cards with Qihang IP spot stickers. Use when generating 微信贴图卡片、3:4 杂志手记卡片、多风格贴图排版 or auditing HTML/SVG editorial card layouts before export. Defaults to the settled `magazine-editorial-d` preset and supports plugging in future style presets via `presets/<style-id>/` and `presets/registry.json`.
 - `qihang-wechat-layout`：Single-source “航的杂谈地图” WeChat theme compiler, editorial emphasis rules, and read-only dual-width (677px/375px) preview builder for existing HTML. Use for 公众号排版规范、个人主题真源、公众号重点标记（粗体／波浪下划线／方括号）or 既有微信 HTML 双宽只读预览. Preserve author wording; for full Markdown-to-HTML conversion or WeChat draft publishing, call `baoyu-markdown-to-html` or `baoyu-post-to-wechat`.
 - `reference-video-analysis`：Analyze a supplied benchmark video, transcript, subtitle file, or creator sample at title, opening, sentence-role, narrative, pacing, evidence, cognitive-load, material, and creation-workflow levels. Use to explain why a video works and how to build an original piece with equivalent communication strength without copying the creator's identity or wording.
 - `sell-side-ma-materials`：Use when the user needs a sell-side M&A confidential information memorandum, anonymous teaser, or buyer-facing transaction material based on approved company, financial, and transaction inputs.
@@ -64,7 +65,7 @@
 ### Modes
 
 - `capital-markets-desk`：agent-reach, financial-company-profile, investment-banking-pitch-deck, sell-side-ma-materials, public-equity-coverage-writer, investment-chart-pack, financial-artifact-qc, investment-financial-model-builder, investment-valuation-returns, investment-thesis-tracking
-- `creator-studio`：humanizer-zh, editorial-visual-storytelling, editorial-screenshot-curation, baoyu-cover-image, baoyu-image-gen, qihang-wechat-layout, baoyu-post-to-wechat, agent-reach, wechat-account-corpus-research, baoyu-compress-image, baoyu-markdown-to-html, reference-video-analysis, baoyu-article-illustrator, baoyu-comic
+- `creator-studio`：humanizer-zh, editorial-visual-storytelling, editorial-screenshot-curation, baoyu-cover-image, baoyu-image-gen, qihang-wechat-layout, qihang-editorial-cards, baoyu-post-to-wechat, agent-reach, wechat-account-corpus-research, baoyu-compress-image, baoyu-markdown-to-html, reference-video-analysis, baoyu-article-illustrator, baoyu-comic
 - `investment-desk`：agent-reach, ai-product-analyzer, investment-research, investment-ai-product-judgment, investment-competitive-landscape, investment-unit-economics, investment-scorecard, investment-financial-model-builder, investment-valuation-returns, investment-dd, investment-thesis-tracking, investment-ic-memo-writer, investment-chart-pack, investment-visual-report
 - `product-lab`：agent-reach, known-content-archive, topic-research-deposition, ai-product-analyzer, baoyu-diagram, baoyu-infographic, baoyu-image-gen
 

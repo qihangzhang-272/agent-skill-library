@@ -1,0 +1,7 @@
+interface:
+  display_name: "启航 3:4 杂志手记贴图"
+  short_description: "多风格路由生成 1200×1600 微信贴图卡片并执行布局门禁"
+  brand_color: "#2447D8"
+  default_prompt: "Use $qihang-editorial-cards to create 3:4 editorial knowledge cards with the active style preset and pass audit-card-layout.mjs."
+policy:
+  allow_implicit_invocation: true

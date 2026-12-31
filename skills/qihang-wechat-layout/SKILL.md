@@ -30,14 +30,18 @@ description: Single-source “航的杂谈地图” WeChat theme compiler, edito
 
 1. **正文重点标注**：阅读 [编辑呈现约定](references/editorial-presentation.md)，在定稿 Markdown（完整公众号项目中通常是 `06-final.md`）原词上主动配齐极简强调三件套与段落虚线分隔，不等待作者逐个指定组件。
 2. **Markdown 转正式 HTML（由转换入口执行）**：需要从 Markdown 编译正式 HTML 时，调用 `baoyu-markdown-to-html`（`--theme qihang-editorial --color "#2447D8"`）；它会自动加载本技能的 `scripts/qihang-layout.ts` 生成同名 HTML。若当前环境未投影 `baoyu-markdown-to-html`，明确提示缺口，不伪造已生成正式 HTML。
-3. **既有 HTML 双宽只读预览（本技能独立可执行）**：对已生成的正式 HTML 运行 `bun scripts/build-publish-preview.ts --html <06-final.html>`，生成同目录的 `06-final.preview.html`，只读检查 677px 与 375px 阅读宽度、断图、层级和横向溢出。
+3. **HTML 门禁与双宽只读预览（本技能独立可执行）**：
+   - 先对正式 HTML 运行零依赖门禁：`node scripts/audit-wechat-html.mjs <06-final.html> [--manifest <assets/manifest.json>]`，拦截 `<table>` 以及缺失上下文图注/正文解析的正文配图（未通过直接非零退出）。
+   - 再运行 `bun scripts/build-publish-preview.ts --html <06-final.html> [--manifest <assets/manifest.json>]`（或直接用 Node 24+ 运行），生成同目录的 `06-final.preview.html`，只读检查 677px 与 375px 阅读宽度、断图、表格禁止、图文呼应与图注、层级和横向溢出。
 4. **发布入口衔接**：预览与技术检查通过后，若用户明确授权进入草稿箱，API / 远程 API 发布优先直接将已验收的正式 HTML（如 `06-final.html`，**切勿**传入 `06-final.preview.html` 预览外壳）交给 `baoyu-post-to-wechat`（`wechat-api.ts 06-final.html`），原样复用预览所见 HTML 并自动上传本地图片与读取同目录 `.md` 元数据，避免二次渲染漂移；若从 Markdown 直接发布（如浏览器模式或未预渲染场景），则传入同一 Markdown（`--theme qihang-editorial --color "#2447D8"`）共用本技能同一份 `scripts/qihang-layout.ts`，不得另维护第二套 CSS。
 5. **发布回执**：若进入草稿箱，在发布回执中记录主题、主色、图片数、预览检查和草稿结果。
 
 ## Personal Style Rule
 
 - `assets/qihang-style-catalog.json` 是个人组件样式与默认值真源；只服务正式渲染，不向预览页提供交互控制。
-- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、极简强调三件套（正文钴蓝粗体、钴蓝波浪下划线、钴蓝方括号）、虚线分隔、有序列表双位编号、无序列表行内对勾、表格极简横线。禁用大片淡蓝高亮块堆砌；按文意搭配，不要求每篇用满组件。波浪线强调须用 `<span data-qihang-emphasis="wave">**...**</span>` 外包完整粗体块（勿将 `<span>` 放入 `**...**` 内以免被 `baoyu-md` 剥离）。
+- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、极简强调三件套（正文钴蓝粗体、钴蓝波浪下划线、钴蓝方括号）、虚线分隔、有序列表双位编号、无序列表行内对勾、居中灰字图注（`12.5px`、`#64748B`、上边距 `6px`、下边距 `18px`）。禁用大片淡蓝高亮块堆砌；按文意搭配，不要求每篇用满组件。波浪线强调须用 `<span data-qihang-emphasis="wave">**...**</span>` 外包完整粗体块（勿将 `<span>` 放入 `**...**` 内以免被 `baoyu-md` 剥离）。
+- **公众号长文禁用 Markdown 表格**：不再提供或推荐表格组件，任何对比/分级信息改用编号分点段落、无序清单、对比句式或信息清晰的实拍/结构图；`scripts/audit-wechat-html.mjs` 与 `scripts/build-publish-preview.ts` 会自动拦截 `<table>`。
+- **正文配图与图注呼应**：除显式无缝品牌签条外，正文配图应紧跟 10 字以上的上下文底部小字图注（Markdown 图片正下方紧跟斜体短行、`data-qihang-caption="true"` 或 `<figcaption>`），或在紧邻正文明确解析该图与论述的关联；极简博客头图（`hero_portrait_title`）强制配底部图注。
 - 无缝图片规则：仅显式标注无缝/签条角色的图片免除 `1px` 边框与圆角，使用纯白 `#FFFFFF` 无缝融页——统一用 `alt` 触发，例如 `![航的杂谈地图｜开篇签条](../../../brand/intro-motion/intro-signature.gif)`（也兼容已有 HTML 的 `data-qihang-image="seamless"` / `data-seamless`）。**严禁**在本地路径后拼接 `#seamless` 或使用 `baoyu-md` 不支持的 `url "title"` 语法。**普通正文演示 `.gif` 不按后缀一刀切去框**，保持正常带框质感与完整动效。
 - 可切换备选：H1 居中细线、H2 居中栏目、引用衬线大引语。
 - 未确认的组件效果、主题实验、字体滑杆和间距滑杆不进入目录。
@@ -74,9 +78,9 @@ description: Single-source “航的杂谈地图” WeChat theme compiler, edito
 
 - 只接收已经定稿的 Markdown 或已生成的正式 HTML；排版过程不得擅自改写正文、补观点或制造新事实。
 - 重点标记与段落分隔已按文意安排；实际 HTML 包含所选样式，成品中没有给执行者看的制作备注。不能用“主题已加载”代替重点呈现检查。
-- 正式 HTML 与发布前预览必须来自同一份样式真源，标题、引用、列表、表格、图片和重点标记均能在微信编辑器约束下稳定呈现。
+- 正式 HTML 与发布前预览必须来自同一份样式真源，标题、引用、列表、图注、图片和重点标记均能在微信编辑器约束下稳定呈现；正文不得出现 `<table>`（通过 `scripts/audit-wechat-html.mjs` 验证）。
 - 普通正文 `.gif` 保持正常边框与动效；仅显式标注无缝角色的开篇签条或纯白插图应用 `data-qihang-image="seamless"` 无框纯白样式。
-- 所有本地图片已解析并可见，图片顺序、题注和正文引用一致；缺图时明确指出位置，不用空白装饰假装完成。
+- 所有本地图片已解析并可见，图片顺序、上下文图注和正文图文解析一致（`scripts/audit-wechat-html.mjs` 绿灯）；缺图时明确指出位置，不用空白装饰假装完成。
 - 发布前预览必须完成可读性、溢出、图片加载、移动端节奏和微信兼容性检查；不依赖会被公众号过滤的脚本或动效维持核心表达。
 - 只有用户明确授权进入草稿箱时才交由 `baoyu-post-to-wechat` 执行发布；未授权时停在可检查的 HTML 与只读预览。
 - 在 Mode 内调用与独立调用执行相同标准；无法满足的项目必须说明缺口与影响，不得伪造完成。

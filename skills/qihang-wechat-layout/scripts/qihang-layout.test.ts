@@ -27,7 +27,7 @@ test("personal style catalog contains only production minimalist component choic
     divider: "dashed",
     "ordered-list": "leading-zero",
     "unordered-list": "soft-check",
-    table: "minimal-lines",
+    caption: "muted-caption",
   });
   assert.deepEqual(
     Object.fromEntries(
@@ -47,7 +47,7 @@ test("personal style catalog contains only production minimalist component choic
       divider: ["dashed"],
       "ordered-list": ["leading-zero"],
       "unordered-list": ["soft-check"],
-      table: ["minimal-lines"],
+      caption: ["muted-caption"],
     },
   );
 });
@@ -193,4 +193,26 @@ test("ordinary body GIF keeps standard frame while explicit seamless/banner GIF 
   assert.doesNotMatch(regularPngTag, /data-qihang-image="seamless"/);
   assert.match(regularPngTag, /border:\s*1px solid #D9E0EA/i);
   assert.match(regularPngTag, /border-radius:\s*12px/);
+});
+
+test("bottom image captions render centered in muted gray inline style", async () => {
+  const rendered = await renderMarkdownDocument([
+    "# 图注样式测试",
+    "",
+    "![架构示意图](diagram.png)",
+    "",
+    "*图 1：上下文窗口与外置会话日志解耦示意，呼应前文可恢复索引设计*",
+    "",
+    '<p data-qihang-caption="true">显式图注标记同样渲染为居中灰字说明</p>',
+  ].join("\n"), { keepTitle: true, theme: QIHANG_BASE_THEME });
+
+  const html = await renderQihangHtml(rendered);
+  const captions = html.match(/<p\b[^>]*data-qihang-caption="true"[^>]*>[\s\S]*?<\/p>/g) ?? [];
+  assert.equal(captions.length, 2);
+  for (const cap of captions) {
+    assert.match(cap, /color:\s*#64748B/i);
+    assert.match(cap, /font-size:\s*12\.5px/i);
+    assert.match(cap, /text-align:\s*center/i);
+    assert.match(cap, /margin:\s*6px auto 18px/i);
+  }
 });

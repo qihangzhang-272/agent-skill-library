@@ -9,6 +9,7 @@ spec:
   - editorial-screenshot-curation
   - baoyu-cover-image
   - qihang-wechat-layout
+  - qihang-editorial-cards
   - baoyu-post-to-wechat
   - agent-reach
   - wechat-account-corpus-research
@@ -34,7 +35,10 @@ spec:
       note: 文章封面头图：默认关闭强制 6 维确认门禁，按启航风格与微信 2.35:1 / 中央 1:1 安全区直接出图。
     - skill: qihang-wechat-layout
       title: 公众号排版真源
-      note: 航的杂谈地图单真源样式：开头品牌 GIF 签条 + 极简三件套重点标注 + 677/375 双宽只读预览。
+      note: 航的杂谈地图单真源样式：开头品牌 GIF 签条 + 极简三件套重点标注 + 居中灰字图注 + 禁表格/图文呼应门禁 + 677/375 双宽只读预览。
+    - skill: qihang-editorial-cards
+      title: 3:4 杂志手记贴图（多风格路由）
+      note: 基于风格预设路由（首个沉淀预设 magazine-editorial-d 纯白开放纸面杂志手记风，可扩展更多风格）生成 1200×1600 微信贴图卡片，并经 audit-card-layout.mjs 门禁拦截嵌套卡片、正文框墙、彩虹多色与溢出。
     - skill: baoyu-post-to-wechat
       title: 公众号草稿与贴图交付
       note: 在当轮明确授权范围内通过 API / 远程 API 或浏览器提交公众号草稿与贴图，完整保留 10MB 内正文 GIF 动效。
@@ -98,6 +102,20 @@ spec:
       - from: qihang-wechat-layout
         to: baoyu-post-to-wechat
         label: 经 677/375 双宽预览验收后交付草稿
+    - id: wechat-editorial-cards
+      title: 3:4 杂志手记贴图（多风格路由）
+      description: 面向公众号贴图与知识卡片的多风格预设路由工作流：复用 editorial-visual-storytelling 的启航 IP 形象真源，由 qihang-editorial-cards 按风格预设路由（默认 magazine-editorial-d，可按需扩展新风格）产出 1200×1600 卡片并通过布局门禁与全尺寸交付，最后经当轮授权由 baoyu-post-to-wechat 提交贴图。
+      skills:
+      - editorial-visual-storytelling
+      - qihang-editorial-cards
+      - baoyu-post-to-wechat
+      edges:
+      - from: editorial-visual-storytelling
+        to: qihang-editorial-cards
+        label: 提供启航 IP 角标原件与视觉红线，按风格预设路由生成 3:4 卡片
+      - from: qihang-editorial-cards
+        to: baoyu-post-to-wechat
+        label: 过 audit-card-layout.mjs 门禁并交付完整全尺寸贴图后，经当轮授权发布
     - id: optional-low-frequency
       title: 低频按需与暂挂能力
       description: 收纳极少数场景才调用的低频能力（参考视频拆解、按需概念插图）与暂挂待定的独立漫画专题，保持日常公众号长文主链清爽无干扰。

@@ -90,5 +90,40 @@ test("buildPublishPreview flags #seamless fragment and unparsed quote title even
   const cleanPreviewHtml = fs.readFileSync(cleanResult.previewPath, "utf-8");
 
   assert.deepEqual(cleanResult.missingImages, []);
+  assert.equal(cleanResult.tableCount, 0);
+  assert.deepEqual(cleanResult.uncaptionedOrUnlinkedImages, []);
+  assert.equal(cleanResult.auditPassed, true);
   assert.match(cleanPreviewHtml, /断图 0 张/);
+  assert.match(cleanPreviewHtml, /表格检查：0 个（通过）/);
+  assert.match(cleanPreviewHtml, /图文呼应与图注：通过/);
+});
+
+test("buildPublishPreview surfaces forbidden table and uncaptioned image pills and JSON fields", () => {
+  const runDir = fs.mkdtempSync(path.join(os.tmpdir(), "qihang-publish-preview-audit-"));
+  const imgFile = path.join(runDir, "diagram.png");
+  fs.writeFileSync(imgFile, "png", "utf-8");
+
+  const failingHtmlPath = path.join(runDir, "failing.html");
+  fs.writeFileSync(
+    failingHtmlPath,
+    [
+      "<!doctype html><html><head><title>反例</title></head>",
+      '<body data-layout-theme="qihang-editorial"><div id="output">',
+      "<h1>标题</h1><p>这是一段普通介绍正文。</p>",
+      "<table><thead><tr><th>列</th></tr></thead><tbody><tr><td>值</td></tr></tbody></table>",
+      '<p><img src="diagram.png" alt="架构图"></p>',
+      "<p>下一段完全没有提及任何画面。</p>",
+      "</div></body></html>",
+    ].join(""),
+    "utf-8",
+  );
+
+  const failResult = buildPublishPreview({ inputPath: failingHtmlPath });
+  const failPreviewHtml = fs.readFileSync(failResult.previewPath, "utf-8");
+
+  assert.equal(failResult.tableCount, 1);
+  assert.deepEqual(failResult.uncaptionedOrUnlinkedImages, ["diagram.png"]);
+  assert.equal(failResult.auditPassed, false);
+  assert.match(failPreviewHtml, /检测到 1 个表格（禁止）/);
+  assert.match(failPreviewHtml, /图文呼应与图注：1 张未通过/);
 });

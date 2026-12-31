@@ -2,10 +2,14 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { auditWechatHtmlContent } from "./audit-wechat-html.mjs";
 
 interface BuildPublishPreviewOptions {
   inputPath: string;
   outputPath?: string;
+  manifestPath?: string;
 }
 
 interface BuildPublishPreviewResult {
@@ -14,6 +18,9 @@ interface BuildPublishPreviewResult {
   headingCount: number;
   imageCount: number;
   missingImages: string[];
+  tableCount: number;
+  uncaptionedOrUnlinkedImages: string[];
+  auditPassed: boolean;
 }
 
 function decodeHtml(value: string): string {
@@ -112,31 +119,70 @@ function inspectImages(html: string, inputDir: string): { imageCount: number; mi
   return { imageCount: tags.length, missingImages: [...new Set(missingImages)] };
 }
 
-function buildPreviewDocument(inputPath: string, sourceHtml: string): {
+function buildPreviewDocument(
+  inputPath: string,
+  sourceHtml: string,
+  manifestPath?: string,
+): {
   html: string;
   themeDetected: boolean;
   headingCount: number;
   imageCount: number;
   missingImages: string[];
+  tableCount: number;
+  uncaptionedOrUnlinkedImages: string[];
+  auditPassed: boolean;
 } {
   const title = extractTitle(sourceHtml, path.basename(inputPath, path.extname(inputPath)));
   const themeDetected = /data-layout-theme=["']qihang-editorial["']/i.test(sourceHtml);
   const headingCount = (sourceHtml.match(/<h[1-6]\b/gi) || []).length;
   const { imageCount, missingImages } = inspectImages(sourceHtml, path.dirname(inputPath));
+  const audit = auditWechatHtmlContent(sourceHtml, {
+    htmlPath: inputPath,
+    manifestPath,
+  });
+  const tableCount = audit.tableCount;
+  const uncaptionedOrUnlinkedImages = audit.uncaptionedOrUnlinkedImages;
+  const auditPassed = Boolean(audit.ok && missingImages.length === 0 && themeDetected);
+
   const sourceName = path.basename(inputPath);
   const embeddedArticle = escapeHtml(sourceHtml);
   const missingSummary = missingImages.length === 0
     ? "断图 0 张"
     : `断图 ${missingImages.length} 张`;
-  const missingDetails = missingImages.length === 0
+  const tableSummary = tableCount === 0
+    ? "表格检查：0 个（通过）"
+    : `检测到 ${tableCount} 个表格（禁止）`;
+  const imageContextSummary = uncaptionedOrUnlinkedImages.length === 0
+    ? "图文呼应与图注：通过"
+    : `图文呼应与图注：${uncaptionedOrUnlinkedImages.length} 张未通过`;
+
+  const issueLines: string[] = [];
+  if (missingImages.length > 0) {
+    issueLines.push(
+      `缺失：${missingImages.map((entry) => escapeHtml(path.isAbsolute(entry) ? path.relative(path.dirname(inputPath), entry) : entry)).join("、")}`,
+    );
+  }
+  if (tableCount > 0) {
+    issueLines.push(escapeHtml(audit.checks.forbidHtmlTable.message));
+  }
+  if (uncaptionedOrUnlinkedImages.length > 0) {
+    issueLines.push(
+      `缺图注或正文图文解析：${uncaptionedOrUnlinkedImages.map((entry) => escapeHtml(entry)).join("、")}`,
+    );
+  }
+  const issueDetails = issueLines.length === 0
     ? ""
-    : `<p class="missing">缺失：${missingImages.map((entry) => escapeHtml(path.isAbsolute(entry) ? path.relative(path.dirname(inputPath), entry) : entry)).join("、")}</p>`;
+    : issueLines.map((line) => `<p class="missing">${line}</p>`).join("\n    ");
 
   return {
     themeDetected,
     headingCount,
     imageCount,
     missingImages,
+    tableCount,
+    uncaptionedOrUnlinkedImages,
+    auditPassed,
     html: `<!doctype html>
 <html lang="zh-CN" data-qihang-publish-preview="true">
 <head>
@@ -174,10 +220,12 @@ function buildPreviewDocument(inputPath: string, sourceHtml: string): {
       <span class="check">标题 ${headingCount} 个</span>
       <span class="check">图片 ${imageCount} 张</span>
       <span class="check" data-state="${missingImages.length === 0 ? "pass" : "warn"}">${missingSummary}</span>
+      <span class="check" data-qa="table-check" data-state="${tableCount === 0 ? "pass" : "warn"}">${tableSummary}</span>
+      <span class="check" data-qa="image-context-check" data-state="${uncaptionedOrUnlinkedImages.length === 0 ? "pass" : "warn"}">${imageContextSummary}</span>
       <span class="check" data-qa="overflow-677">公众号宽度：检测中</span>
       <span class="check" data-qa="overflow-375">手机宽度：检测中</span>
     </div>
-    ${missingDetails}
+    ${issueDetails}
   </header>
   <main class="frames">
     <section class="frame-card">
@@ -214,7 +262,7 @@ export function buildPublishPreview(options: BuildPublishPreviewOptions): BuildP
   const inputPath = path.resolve(options.inputPath);
   const outputPath = path.resolve(options.outputPath || defaultOutputPath(inputPath));
   const sourceHtml = fs.readFileSync(inputPath, "utf-8");
-  const preview = buildPreviewDocument(inputPath, sourceHtml);
+  const preview = buildPreviewDocument(inputPath, sourceHtml, options.manifestPath);
 
   fs.mkdirSync(path.dirname(outputPath), { recursive: true });
   fs.writeFileSync(outputPath, preview.html, "utf-8");
@@ -225,27 +273,38 @@ export function buildPublishPreview(options: BuildPublishPreviewOptions): BuildP
     headingCount: preview.headingCount,
     imageCount: preview.imageCount,
     missingImages: preview.missingImages,
+    tableCount: preview.tableCount,
+    uncaptionedOrUnlinkedImages: preview.uncaptionedOrUnlinkedImages,
+    auditPassed: preview.auditPassed,
   };
 }
 
 function parseArgs(argv: string[]): BuildPublishPreviewOptions {
   let inputPath = "";
   let outputPath: string | undefined;
+  let manifestPath: string | undefined;
 
   for (let index = 0; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === "--html") inputPath = argv[index + 1] || "";
     if (argument === "--output") outputPath = argv[index + 1];
+    if (argument === "--manifest") manifestPath = argv[index + 1];
   }
 
   if (!inputPath) {
-    throw new Error("用法：bun scripts/build-publish-preview.ts --html <06-final.html> [--output <path>]");
+    throw new Error(
+      "用法：bun scripts/build-publish-preview.ts --html <06-final.html> [--output <path>] [--manifest <manifest.json>]",
+    );
   }
 
-  return { inputPath, outputPath };
+  return { inputPath, outputPath, manifestPath };
 }
 
-if (import.meta.main) {
+const isMain =
+  (typeof import.meta.main === "boolean" && import.meta.main) ||
+  (Boolean(process.argv[1]) && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url));
+
+if (isMain) {
   try {
     console.log(JSON.stringify(buildPublishPreview(parseArgs(process.argv.slice(2))), null, 2));
   } catch (error) {

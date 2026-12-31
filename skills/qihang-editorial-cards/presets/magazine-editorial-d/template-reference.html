@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1200, initial-scale=1">
+  <title>长任务 Agent 不失忆 · 杂志手记风 D 参考模板</title>
+  <link rel="stylesheet" href="./tokens.css">
+</head>
+<body data-card-preset="magazine-editorial-d">
+  <main class="editorial-page">
+    <div>
+      <header class="editorial-header">
+        <div class="editorial-title-block">
+          <h1 class="editorial-title">长任务 Agent <span class="hl">不失忆</span></h1>
+          <p class="editorial-subtitle">Context Engineering</p>
+        </div>
+        <div class="ip-spot-corner" data-card-role="ip-spot">
+          <svg class="ip-spot-arrow" viewBox="0 0 90 56" fill="none" aria-hidden="true">
+            <path d="M84 18 C62 8, 36 10, 12 22" stroke="#374151" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="6 6"/>
+            <path d="M22 12 L10 22 L24 28" stroke="#374151" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="ip-spot-figure" aria-label="启航 IP 手绘角标占位（生产时替换为 editorial-visual-storytelling 生成的纯白底 IP 原件）">
+            <svg viewBox="0 0 180 210" fill="none">
+              <circle cx="90" cy="48" r="24" stroke="#1f2329" stroke-width="3"/>
+              <path d="M72 44 C78 32, 102 32, 108 44" stroke="#1f2329" stroke-width="3" stroke-linecap="round"/>
+              <rect x="76" y="45" width="11" height="8" rx="3" stroke="#1f2329" stroke-width="2"/>
+              <rect x="93" y="45" width="11" height="8" rx="3" stroke="#1f2329" stroke-width="2"/>
+              <path d="M62 84 C64 74, 116 74, 118 84 L124 140 L56 140 Z" stroke="#1f2329" stroke-width="3" stroke-linejoin="round"/>
+              <path d="M64 96 L32 82" stroke="#1f2329" stroke-width="3" stroke-linecap="round"/>
+              <path d="M74 140 L70 196 M106 140 L110 196" stroke="#1f2329" stroke-width="3" stroke-linecap="round"/>
+              <text x="90" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2329">启航 IP</text>
+            </svg>
+          </div>
+        </div>
+      </header>
+
+      <div class="meta-bar">
+        <div><strong>启航</strong>（航的杂谈地图 · 技术拆解）</div>
+        <div>上下文工程手记 · 2026</div>
+      </div>
+
+      <section class="diagram-section" data-card-role="primary-diagram">
+        <div class="diagram-frame">
+          <svg viewBox="0 0 1056 300" width="1056" height="300" role="img" aria-label="旧思路与新思路对比示意图">
+            <text x="4" y="24" font-size="20" font-weight="800" fill="#374151">旧思路 · 死磕「把摘要写好」</text>
+            <text x="580" y="24" font-size="20" font-weight="800" fill="#2447d8">新思路 · 允许遗忘 + 可恢复索引</text>
+
+            <!-- Left legacy paradigm -->
+            <rect x="4" y="42" width="444" height="250" rx="14" fill="#ffffff" stroke="#475569" stroke-width="2" stroke-dasharray="8 6"/>
+            <rect x="24" y="62" width="404" height="76" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+            <text x="226" y="94" text-anchor="middle" font-size="19" font-weight="800" fill="#111827">窗口满载 → 单向压缩</text>
+            <text x="226" y="122" text-anchor="middle" font-size="16" fill="#4b5563">试图把 200K 压成 5K 且不漏细节</text>
+
+            <line x1="226" y1="138" x2="226" y2="176" stroke="#64748b" stroke-width="2"/>
+            <polygon points="226,184 219,172 233,172" fill="#64748b"/>
+
+            <rect x="24" y="184" width="404" height="90" rx="10" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+            <text x="226" y="214" text-anchor="middle" font-size="19" font-weight="800" fill="#dc2626">静默遗忘 · 表面自洽</text>
+            <text x="226" y="240" text-anchor="middle" font-size="15.5" fill="#991b1b">漏掉「别改线上配置」等关键约束</text>
+            <text x="226" y="262" text-anchor="middle" font-size="15.5" fill="#991b1b">不报错，却重提已否决方案</text>
+
+            <!-- Middle shift arrow -->
+            <text x="514" y="152" text-anchor="middle" font-size="19" font-weight="800" fill="#2447d8">转向</text>
+            <line x1="464" y1="170" x2="554" y2="170" stroke="#2447d8" stroke-width="3"/>
+            <polygon points="566,170 550,162 550,178" fill="#2447d8"/>
+
+            <!-- Right new paradigm -->
+            <rect x="580" y="42" width="472" height="250" rx="14" fill="#ffffff" stroke="#1f2329" stroke-width="2.2"/>
+            <rect x="602" y="62" width="428" height="80" rx="10" fill="#eff6ff" stroke="#2447d8" stroke-width="2"/>
+            <text x="816" y="96" text-anchor="middle" font-size="19" font-weight="800" fill="#1d4ed8">外置原迹（Session Log + Notes）</text>
+            <text x="816" y="124" text-anchor="middle" font-size="16" fill="#2447d8">只追加存盘 · 笔记记结论与原文地址指针</text>
+
+            <line x1="706" y1="184" x2="706" y2="152" stroke="#1f2329" stroke-width="2"/>
+            <polygon points="706,144 699,156 713,156" fill="#1f2329"/>
+
+            <line x1="926" y1="144" x2="926" y2="176" stroke="#d97706" stroke-width="2"/>
+            <polygon points="926,184 919,172 933,172" fill="#d97706"/>
+
+            <rect x="602" y="184" width="204" height="90" rx="10" fill="#f8fafc" stroke="#374151" stroke-width="2"/>
+            <text x="704" y="216" text-anchor="middle" font-size="18.5" font-weight="800" fill="#111827">轻量化窗口</text>
+            <text x="704" y="242" text-anchor="middle" font-size="15.5" fill="#4b5563">压缩/换窗控成本</text>
+            <text x="704" y="264" text-anchor="middle" font-size="15.5" fill="#4b5563">保 Prompt Cache</text>
+
+            <rect x="826" y="184" width="204" height="90" rx="10" fill="#fef9c3" stroke="#ca8a04" stroke-width="2"/>
+            <text x="928" y="216" text-anchor="middle" font-size="18.5" font-weight="800" fill="#854d0e">按需检索回溯</text>
+            <text x="928" y="242" text-anchor="middle" font-size="15.5" fill="#854d0e">history / read_item</text>
+            <text x="928" y="264" text-anchor="middle" font-size="15.5" fill="#854d0e">找回原文与依据</text>
+          </svg>
+        </div>
+        <p class="diagram-caption"><strong>图 0.1</strong>压缩质量上限不取决于摘要文笔，而取决于「删掉内容后还能不能按地址查回原文」。</p>
+      </section>
+
+      <section class="open-paper-columns">
+        <div class="prose-column">
+          <p><span class="drop-cap">先</span>说拆完 Codex 开源源码与 Claude Code 机制后的核心结论：长任务 Agent 最危险的失败不是报错，而是刚做完上下文压缩，就拿着一份表面自洽的摘要，重新提出你两小时前否决过的方案。</p>
+          <p>过去大家都在卷怎么把摘要写得更细。但压缩发生的那一刻，谁也预知不了十步后哪句细节会救命。<span class="hl">一份普通摘要配上可回溯原文的检索通道，往往比精致却不可逆的黑盒摘要更可靠。</span></p>
+          <p>这组手记基于公开源码与工程博客整理，拆透压缩、缓存与记忆闭环，不堆叠彩色框墙，保持纯白纸面阅读节奏。</p>
+        </div>
+
+        <div class="index-column">
+          <h2 class="index-heading">目录 · 五章拆解</h2>
+          <ol class="index-list">
+            <li class="index-item">
+              <span class="index-num">1</span>
+              <span class="index-title">Codex 三条路：不写摘要直接换窗</span>
+              <span class="index-page">2</span>
+              <span class="index-desc">交接摘要、远端加密项与 history/notes 工具</span>
+            </li>
+            <li class="index-item">
+              <span class="index-num">2</span>
+              <span class="index-title">Claude Code 三级降本与缓存优先</span>
+              <span class="index-page">3</span>
+              <span class="index-desc">microcompact、cache-safe forking 与重建规则</span>
+            </li>
+            <li class="index-item">
+              <span class="index-num">3</span>
+              <span class="index-title">操作系统类比失效：缺少缺页中断</span>
+              <span class="index-page">4</span>
+              <span class="index-desc">从容量驱动单向压缩走向缺口驱动 Agent Loop</span>
+            </li>
+            <li class="index-item">
+              <span class="index-num">4</span>
+              <span class="index-title">专用 vs 通用 Harness 的工程取舍</span>
+              <span class="index-page">5</span>
+              <span class="index-desc">Claude Code 对比 pi 成本账与中途切模型方案</span>
+            </li>
+            <li class="index-item">
+              <span class="index-num">5</span>
+              <span class="index-title">从零搭建顺序与五把评估尺子</span>
+              <span class="index-page">6</span>
+              <span class="index-desc">别只看压缩率：约束保留与重复失败率</span>
+            </li>
+          </ol>
+        </div>
+      </section>
+    </div>
+
+    <footer class="editorial-footer">
+      <span>航的杂谈地图 · Context Engineering 手记</span>
+      <span class="page-num">1 / 6</span>
+    </footer>
+  </main>
+</body>
+</html>

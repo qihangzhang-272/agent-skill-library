@@ -2,17 +2,18 @@
 
 ## 目的
 
-`06-final.preview.html` 是发布前质检产物。它同时展示正式 `06-final.html` 在 677px 公众号正文宽度和 375px 手机宽度下的效果，并检查主题标记、本地断图、标题与图片数量、横向溢出。
+`06-final.preview.html` 是发布前质检产物。它同时展示正式 `06-final.html` 在 677px 公众号正文宽度和 375px 手机宽度下的效果，并检查主题标记、本地断图、表格禁止、图文呼应与图注、标题与图片数量、横向溢出。
 
 它不是排版工作台：没有主题选择、组件卡片、字号滑杆、间距滑杆或样式写回能力。正式样式只来自个人样式目录与 `qihang-layout.ts`。
 
 ## 生成
 
 ```powershell
-bun scripts/build-publish-preview.ts --html <06-final.html>
+node scripts/audit-wechat-html.mjs <06-final.html> [--manifest <assets/manifest.json>]
+bun scripts/build-publish-preview.ts --html <06-final.html> [--manifest <assets/manifest.json>]
 ```
 
-默认在正式 HTML 同目录生成 `06-final.preview.html`。命令返回预览路径、主题检测结果、标题数、图片数和缺失图片路径。
+默认在正式 HTML 同目录生成 `06-final.preview.html`。命令返回预览路径、主题检测结果、标题数、图片数、缺失图片路径、表格数量（`tableCount`）、未通过图文呼应/图注检查的图片列表（`uncaptionedOrUnlinkedImages`）以及总门禁状态（`auditPassed`）。
 
 ## 发布闸门
 

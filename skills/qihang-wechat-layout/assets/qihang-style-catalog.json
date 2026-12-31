@@ -10,7 +10,7 @@
     "divider": "dashed",
     "ordered-list": "leading-zero",
     "unordered-list": "soft-check",
-    "table": "minimal-lines"
+    "caption": "muted-caption"
   },
   "components": [
     {
@@ -77,9 +77,9 @@
       ]
     },
     {
-      "id": "table",
+      "id": "caption",
       "options": [
-        { "id": "minimal-lines", "label": "极简横线", "style": "width:100%;border-collapse:collapse;border-top:2px solid var(--accent);border-bottom:2px solid var(--accent);color:var(--body);", "accentStyle": "padding:8px 10px;border-bottom:1px solid var(--accent);color:var(--ink);text-align:left;" }
+        { "id": "muted-caption", "label": "居中灰字图注", "style": "margin:6px auto 18px;color:#64748B;font-size:12.5px;line-height:1.65;text-align:center;" }
       ]
     }
   ]

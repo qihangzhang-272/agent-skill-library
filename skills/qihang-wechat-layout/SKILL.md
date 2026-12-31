@@ -28,7 +28,7 @@ description: Single-source “航的杂谈地图” WeChat theme compiler, edito
 
 ## How To Apply
 
-1. **正文重点标注**：阅读 [编辑呈现约定](references/editorial-presentation.md)，在定稿 Markdown（完整公众号项目中通常是 `06-final.md`）原词上主动配齐极简强调三件套与段落虚线分隔，不等待作者逐个指定组件。
+1. **正文重点标注**：阅读 [编辑呈现约定](references/editorial-presentation.md)，在定稿 Markdown（完整公众号项目中通常是 `06-final.md`）原词上主动配齐极简强调三件套与段落虚线分隔，不等待作者逐个指定组件，并严格遵循「克制用墨原则（不做机械量化，重阅读呼吸感）」：白纸黑字占绝对主体、一屏最多亮 1–2 处、不整句/跨行大段加粗、波浪下划线全篇只留 2–3 处、三种样式不叠穿。
 2. **Markdown 转正式 HTML（由转换入口执行）**：需要从 Markdown 编译正式 HTML 时，调用 `baoyu-markdown-to-html`（`--theme qihang-editorial --color "#2447D8"`）；它会自动加载本技能的 `scripts/qihang-layout.ts` 生成同名 HTML。若当前环境未投影 `baoyu-markdown-to-html`，明确提示缺口，不伪造已生成正式 HTML。
 3. **HTML 门禁与双宽只读预览（本技能独立可执行）**：
    - 先对正式 HTML 运行零依赖门禁：`node scripts/audit-wechat-html.mjs <06-final.html> [--manifest <assets/manifest.json>]`，拦截 `<table>` 以及缺失上下文图注/正文解析的正文配图（未通过直接非零退出）。
@@ -39,7 +39,8 @@ description: Single-source “航的杂谈地图” WeChat theme compiler, edito
 ## Personal Style Rule
 
 - `assets/qihang-style-catalog.json` 是个人组件样式与默认值真源；只服务正式渲染，不向预览页提供交互控制。
-- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、极简强调三件套（正文钴蓝粗体、钴蓝波浪下划线、钴蓝方括号）、虚线分隔、有序列表双位编号、无序列表行内对勾、居中灰字图注（`12.5px`、`#64748B`、上边距 `6px`、下边距 `18px`）。禁用大片淡蓝高亮块堆砌；按文意搭配，不要求每篇用满组件。波浪线强调须用 `<span data-qihang-emphasis="wave">**...**</span>` 外包完整粗体块（勿将 `<span>` 放入 `**...**` 内以免被 `baoyu-md` 剥离）。
+- 默认发布样式：H1 刊头双线、H2 编号底线、H3 荧光底线、引用居中金句、极简强调三件套（正文钴蓝粗体、钴蓝波浪下划线、钴蓝方括号）、虚线分隔、有序列表双位编号、无序列表行内对勾、居中灰字图注（`12.5px`、`#64748B`、上边距 `6px`、下边距 `18px`）。禁用大片淡蓝高亮块堆砌；按文意搭配，不要求每篇用满组件。波浪线强调直接使用 `<span data-qihang-emphasis="wave">...</span>`（如极少数确需加粗兼容时也须外包而非内嵌进 `**...**`，以免被 `baoyu-md` 剥离）。
+- **克制用墨原则（不做机械量化，重阅读呼吸感）**：详见 [编辑呈现约定](references/editorial-presentation.md)——白纸黑字占绝对主体，375px 手机屏内一屏最多亮 1–2 处，平铺叙述段允许 0 特殊排版；钴蓝粗体只点 6–15 字的关键判断短语或半句结论，绝不整句或跨行大段涂蓝；波浪下划线全篇只留给 2–3 句核心转折/金句，方括号只框真正需要拎出的专有概念，同一短语或同一短段内绝不叠穿粗体、波浪线与方括号；坚持宁缺毋滥，不设死板字数百分比指标。
 - **公众号长文禁用 Markdown 表格**：不再提供或推荐表格组件，任何对比/分级信息改用编号分点段落、无序清单、对比句式或信息清晰的实拍/结构图；`scripts/audit-wechat-html.mjs` 与 `scripts/build-publish-preview.ts` 会自动拦截 `<table>`。
 - **正文配图与图注呼应**：除显式无缝品牌签条外，正文配图应紧跟 10 字以上的上下文底部小字图注（Markdown 图片正下方紧跟斜体短行、`data-qihang-caption="true"` 或 `<figcaption>`），或在紧邻正文明确解析该图与论述的关联；极简博客头图（`hero_portrait_title`）强制配底部图注。
 - 无缝图片规则：仅显式标注无缝/签条角色的图片免除 `1px` 边框与圆角，使用纯白 `#FFFFFF` 无缝融页——统一用 `alt` 触发，例如 `![航的杂谈地图｜开篇签条](../../../brand/intro-motion/intro-signature.gif)`（也兼容已有 HTML 的 `data-qihang-image="seamless"` / `data-seamless`）。**严禁**在本地路径后拼接 `#seamless` 或使用 `baoyu-md` 不支持的 `url "title"` 语法。**普通正文演示 `.gif` 不按后缀一刀切去框**，保持正常带框质感与完整动效。

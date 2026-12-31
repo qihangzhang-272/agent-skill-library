@@ -49,7 +49,7 @@ Setting `preferred_image_backend: ask` forces the step-3 prompt every run regard
 
 Default behavior: **generate directly without a mandatory 6-dimension `AskUserQuestion` gate**.
 
-- **Default direct-generation profile**: Follow the active ASL Mode / **启航风格**（优先继承 `editorial-visual-storytelling` 的 `assets/qihang-avatar-character.jpg` 身份真源与原生墨线、角色神态随文章主题自然变化、严禁面部异常蓝点/蓝痣）+ **微信公众号 `2.35:1` 横幅与中央 `1:1` 核心安全区规则**（[references/wechat-cover-safety.md](references/wechat-cover-safety.md)）。
+- **Default direct-generation profile**: Follow the active ASL Mode / **启航风格**（优先继承兄弟技能 `../editorial-visual-storytelling/assets/` 的人物身份真源 `qihang-avatar-character.jpg` 以及两张随库打包的封面构图基准图：`cover-ref-scene-narrative.jpg` 场景叙事型、`cover-ref-minimal-typography.jpg` 大留白极简排版型；角色神态随文章主题自然变化、严禁面部异常蓝点/蓝痣，基准图仅用于构图与排版审美对齐，严禁照抄旧标题或旧徽标）+ **微信公众号 `2.35:1` 横幅与中央 `1:1` 核心安全区规则**（[references/wechat-cover-safety.md](references/wechat-cover-safety.md)）。
 - **Zero unnecessary friction**: Do NOT stop at Step 2 to quiz the user across 6 dimensions by default. Briefly state the selected style / aspect (`2.35:1` with `1:1` safe zone) / title text / backend in the status update, write the prompt file, and generate directly.
 - **When to ask dimensions**: Only invoke interactive dimension confirmation ([references/workflow/confirm-options.md](references/workflow/confirm-options.md)) when:
   1. The user explicitly asks for custom exploration or confirmation (e.g., `--confirm`, "帮我选风格", "先确认 6 维", "给几个风格方案"), OR
@@ -169,7 +169,7 @@ Check optional `EXTEND.md` in priority order — the first one found wins:
 
 ### Step 1: Analyze Content
 
-1. **Save reference images** (if provided; in `creator-studio`, default to `editorial-visual-storytelling/assets/qihang-avatar-character.jpg` when the cover includes the Qihang avatar unless the user requests a no-character cover) → [references/workflow/reference-images.md](references/workflow/reference-images.md)
+1. **Save reference images** (if provided; in `creator-studio`, default to `../editorial-visual-storytelling/assets/qihang-avatar-character.jpg` for avatar identity plus the matching bundled cover composition anchor from `../editorial-visual-storytelling/assets/` — `cover-ref-scene-narrative.jpg` for scene-narrative covers or `cover-ref-minimal-typography.jpg` for minimal-typography + corner-bust covers — using the cover benchmark strictly for layout/whitespace/typography guidance and never copying old titles verbatim, unless the user requests a custom/no-character cover) → [references/workflow/reference-images.md](references/workflow/reference-images.md)
 2. **Save source content** (if pasted, save to `source.md`)
 3. **Analyze content**: topic, tone, keywords, visual metaphors, and appropriate natural character expression
 4. **Deep analyze references** ⚠️: Extract specific, concrete elements (see reference-images.md)

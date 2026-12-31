@@ -74,10 +74,31 @@
       "amber"
     ]
   },
+  "benchmarkImage": "assets/benchmark-d.jpg",
   "ipSpot": {
     "required": true,
     "corner": "top-right",
     "sourceSkill": "editorial-visual-storytelling",
     "arrowStyle": "hand-drawn-dashed-curve"
-  }
+  },
+  "bundledIpSpots": [
+    {
+      "id": "ip-spot-01-pen",
+      "file": "assets/ip-spot-01-pen.png",
+      "pose": "执笔讲解",
+      "recommendedUse": "封面索引页、核心结论开篇页或机制讲解页"
+    },
+    {
+      "id": "ip-spot-02-inspect",
+      "file": "assets/ip-spot-02-inspect.png",
+      "pose": "放大镜+小黑鸟核查",
+      "recommendedUse": "拆解对照页、源码/证据核查页或对比分析页"
+    },
+    {
+      "id": "ip-spot-03-notes",
+      "file": "assets/ip-spot-03-notes.png",
+      "pose": "抱手记本提醒",
+      "recommendedUse": "实战清单页、搭建顺序页、评估尺子或收尾提醒页"
+    }
+  ]
 }

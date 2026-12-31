@@ -47,7 +47,7 @@ metadata:
 ### 3. 下游渲染分工（轻量化直连）
 
 - **网页实拍截图（正文首选）**：交给 `editorial-screenshot-curation`。
-- **文章封面（默认直出）**：交给 `baoyu-cover-image`，标题承担识别、画面承担情绪，默认沿用启航风格与微信 `2.35:1` / 中央 `1:1` 安全区直接生成；不要把摘要、结论和结构全部塞进封面。
+- **文章封面（默认直出）**：交给 `baoyu-cover-image`，标题承担识别、画面承担情绪，默认沿用启航风格与微信 `2.35:1` / 中央 `1:1` 安全区直接生成；除人物身份原件 `assets/qihang-avatar-character.jpg` 外，按版面气质直连两张随 Skill 打包的构图基准参考图（场景叙事型 `assets/cover-ref-scene-narrative.jpg`、大留白极简排版型 `assets/cover-ref-minimal-typography.jpg`，详见 [公开视觉参考](references/public-visual-sources.md)）。基准图只参考构图、留白与字阶，严禁照抄旧标题或旧徽标；不要把摘要、结论和结构全部塞进封面。
 - **概念插图（低频按需）**：仅在极少数确实需要概念插图时交给 `baoyu-article-illustrator`；如采用三层小标题配图，底图保持画内零文字、零序号、零箭头，外部叠加编号与短标题条并直接替代正文对应 `###` 文字标题。
 - **知识漫画（暂挂待定，独立可选）**：仅在用户明确点名启动独立漫画专题时交给 `baoyu-comic`，**严禁在常规公众号长文正文中间插入 AI 科普漫画**。
 
@@ -77,7 +77,7 @@ metadata:
 ## References
 
 - `references/qihang-avatar-explainer-system.md` - 启航头像与小黑鸟 IP 身份、动作参与、提示词要点与实图核查真源。
-- `references/public-visual-sources.md` - 原头像公开恢复来源与校验哈希。
+- `references/public-visual-sources.md` - 原头像与双封面构图基准图（`assets/cover-ref-*.jpg`）索引、校验哈希与恢复边界。
 - `references/approved-wechat-ppt-prompts.md` - 已认可的启航风格配图与封面提示词参考。
 - `references/visual-ai-flavor-filter.md` - 视觉 AI 味检查清单。
 - `references/visual-copy-desk.md` - 画内文案与图注审校参考（按需查阅）。

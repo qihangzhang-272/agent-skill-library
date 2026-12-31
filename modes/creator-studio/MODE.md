@@ -24,16 +24,16 @@
 ### 3. 轻视觉原则与配图分层
 
 - **正文配图首选**：优先用**一手素材与网页实拍截图（`editorial-screenshot-curation`）**并过 `audit-screenshot.mjs` 门禁，筛选带第三方真实非自绘视觉元素且贴合文意的横屏实拍证据，拒纯字墙与泛首页。
-- **轻视觉与 IP 真源**：`editorial-visual-storytelling` 仅保留启航原生手绘墨线头像 + 小黑鸟 IP 身份真源、实拍优先与轻视觉验收红线，去掉强制 `05.5-visual-plan.md` 多列总表；角色神态随主题自然变化，严禁面部异常蓝点/蓝痣。
-- **封面直出**：`baoyu-cover-image` 默认关闭强制 6 维确认，按启航风格与微信 `2.35:1` / 中央 `1:1` 安全区直接出图；仅在用户显式要求探索风格或参数存在真实歧义时确认。
+- **轻视觉与 IP 真源**：`editorial-visual-storytelling` 保留启航原生手绘墨线头像 + 小黑鸟 IP 身份真源、随库打包的双封面构图基准图（`assets/cover-ref-scene-narrative.jpg`、`assets/cover-ref-minimal-typography.jpg`）、实拍优先与轻视觉验收红线，去掉强制 `05.5-visual-plan.md` 多列总表；角色神态随主题自然变化，严禁面部异常蓝点/蓝痣。
+- **封面直出**：`baoyu-cover-image` 默认关闭强制 6 维确认，按启航风格、双封面构图基准与微信 `2.35:1` / 中央 `1:1` 安全区直接出图；仅在用户显式要求探索风格或参数存在真实歧义时确认。
 - **正文边界**：严禁在常规公众号长文正文插入 AI 科普漫画；结尾不做卡通名片式尾卡。
 - **低频按需与暂挂**：`reference-video-analysis`（参考视频拆解）与 `baoyu-article-illustrator`（极少数概念插图）均为低频按需；`baoyu-comic` 暂挂待定、独立可选，不进常规长文主链。
 
 ### 4. 排版真源、3:4 多风格贴图与双平台交付
 
-- **极简强调三件套与禁表格**：收口为**钴蓝粗体、钴蓝波浪下划线、钴蓝方括号**，下线大片淡蓝高亮块；**公众号长文禁用 Markdown 表格**（改用编号分点、清单、对比句式或实拍/结构图），正文非无缝配图须配合居中灰字底部图注（`12.5px`、`#64748B`）或紧邻正文明确解析。由 `qihang-wechat-layout`（主题 `qihang-editorial`、主色 `#2447D8`）单真源编译正式 HTML，并经 `audit-wechat-html.mjs` 门禁与 `677px / 375px` 只读预览验收。
+- **极简强调三件套、克制用墨与禁表格**：收口为**钴蓝粗体、钴蓝波浪下划线、钴蓝方括号**，下线大片淡蓝高亮块，遵循非量化克制用墨原则（白纸黑字占绝对主体、一屏最多亮 1–2 处、粗体只点 6–15 字短语不整句涂蓝、波浪线全篇只留 2–3 处且三样式不叠穿）；**公众号长文禁用 Markdown 表格**（改用编号分点、清单、对比句式或实拍/结构图），正文非无缝配图须配合居中灰字底部图注（`12.5px`、`#64748B`）或紧邻正文明确解析。由 `qihang-wechat-layout`（主题 `qihang-editorial`、主色 `#2447D8`）单真源编译正式 HTML，并经 `audit-wechat-html.mjs` 门禁与 `677px / 375px` 只读预览验收。
 - **开篇品牌签条动效**：复用 `qihang-wechat-layout/assets/intro-signature.gif`（`900 × 240`、一次定格、纯白无框融页）置于大标题下、首段正文上；压缩默认跳过 `.gif`，微信 API / 远程 API 豁免 `<=10MB` 的 `.gif`。
-- **3:4 贴图卡片多风格路由（`qihang-editorial-cards`）**：`qihang-editorial-cards` 采用多风格预设路由器架构（`presets/registry.json` + `presets/<style-id>/`），首个定型沉淀的预设为 **`magazine-editorial-d`**（纯白开放纸面 + 暖黄单色荧光划词 + 每页至多 1 张矢量图解与图注 + 双栏无框正文/目录 + 右上角启航 IP 虚线箭头点缀），后续新增风格只需接入新预设目录与注册项，无需重写门禁脚本。
+- **3:4 贴图卡片多风格路由（`qihang-editorial-cards`）**：`qihang-editorial-cards` 采用多风格预设路由器架构（`presets/registry.json` + `presets/<style-id>/`），首个定型沉淀的预设为 **`magazine-editorial-d`**（纯白开放纸面 + 暖黄单色荧光划词 + 每页至多 1 张矢量图解与图注 + 双栏无框正文/目录 + 右上角启航 IP 虚线箭头点缀），并随预设打包基准样张 `assets/benchmark-d.jpg` 与 3 枚开箱即用的启航 IP 角落贴纸（`ip-spot-01-pen.png` / `ip-spot-02-inspect.png` / `ip-spot-03-notes.png`）；后续新增风格只需接入新预设目录与注册项，无需重写门禁脚本。
 - **完整全尺寸交付契约**：本地 HTML、双宽预览与 3:4 贴图卡片交付时，必须提供**可直接查看的完整全尺寸成品入口**，严禁用裁剪缩略图遮盖真实全貌。
 - **底层转换与交付**：`baoyu-markdown-to-html` 底层衔接 `qihang-wechat-layout` 与 `baoyu-post-to-wechat`；门禁与双宽预览验收通过并获当轮明确授权后提交草稿/贴图，同步准备公众号与 X 完整长图文（不自动压缩为 280 字短帖）。
 
